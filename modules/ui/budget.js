@@ -83,7 +83,8 @@ function openDrill(catId, mk) {
 }
 
 const ins = { mode: 'month', anchor: null };
-const COLOR_FALLBACK = ['#5B7FC7', '#4E9E6B', '#C08A3A', '#B35F8F', '#4E93B5', '#8A6FC2', '#B34848', '#7A8699'];
+// Calm chart palette by rank; category colors are not used in charts.
+const CHART_COLORS = ['#4A7BD0', '#5B9C95', '#C29B5E', '#A9707F', '#7E9F6B', '#857BB8', '#8C95A3'];
 
 function insRange(t) {
   const a = ins.anchor || t;
@@ -179,14 +180,15 @@ function insightsView(box) {
   // where it went
   const byCat = spendByCategory(S, r.from, r.to);
   const prevCat = spendByCategory(S, pr.from, pr.to);
-  const all = [...byCat.entries()].map(([id, v], i) => {
+  const all = [...byCat.entries()].map(([id, v]) => {
     const c = cm.get(id);
-    return { id, label: c ? c.name : 'Uncategorized', value: v, prev: prevCat.get(id) || 0, color: (c && c.color) || COLOR_FALLBACK[i % COLOR_FALLBACK.length] };
+    return { id, label: c ? c.name : 'Uncategorized', value: v, prev: prevCat.get(id) || 0, color: null };
   }).sort((a, b) => b.value - a.value);
+  all.forEach((x, i) => (x.color = CHART_COLORS[Math.min(i, CHART_COLORS.length - 1)]));
   let rows = all;
   if (all.length > 7) {
     const rest = all.slice(6);
-    rows = [...all.slice(0, 6), { id: null, label: 'Everything else', value: rest.reduce((n, x) => n + x.value, 0), prev: rest.reduce((n, x) => n + x.prev, 0), color: '#7A8699' }];
+    rows = [...all.slice(0, 6), { id: null, label: 'Everything else', value: rest.reduce((n, x) => n + x.value, 0), prev: rest.reduce((n, x) => n + x.prev, 0), color: CHART_COLORS[CHART_COLORS.length - 1] }];
   }
   const chartBox = h('div');
   const chartKind = getSetting('insightsChart') || 'pie';

@@ -1,24 +1,24 @@
 /* FinPlan styles. No inline styles anywhere; JS only sets CSSOM properties. */
 :root {
-  /* Light (blue) */
-  --bg: #F4F6F9;
+  /* Light */
+  --bg: #F2F3F6;
   --card: #FFFFFF;
-  --card-2: #EEF2F9;
-  --text: #0B1426;
-  --muted: #4A5872;
-  --border: #DCE3EF;
-  --accent: #2F5AA8;
-  --accent-text: #2F5AA8;
-  --accent-soft: #E3EAF6;
+  --card-2: #ECEEF2;
+  --text: #111318;
+  --muted: #5F6672;
+  --border: #E1E4E9;
+  --accent: #0A66D8;
+  --accent-text: #0A62CF;
+  --accent-soft: #E6EEFB;
   --on-accent: #FFFFFF;
-  --green: #3F8F5C;
-  --amber: #B7791F;
-  --red: #C24141;
-  --income: #3E8AAE;
-  --green-text: #15803D;
-  --amber-text: #B45309;
-  --red-text: #C42020;
-  --income-text: #2F6E8C;
+  --green: #2E9E52;
+  --amber: #C98510;
+  --red: #D93A30;
+  --income: #2E9E52;
+  --green-text: #1C7A3A;
+  --amber-text: #985E00;
+  --red-text: #C42B22;
+  --income-text: #1C7A3A;
   --shadow: none;
   --card-border: 0;
   --hero-from: #FFFFFF;
@@ -43,20 +43,20 @@
 /* Dark blue: the default theme, and "Automatic" when the iPhone is in dark mode. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0C1422; --card: #121C2D; --card-2: #19253A; --text: #E3E8F0; --muted: #8E9AB0; --border: #222E44;
-    --accent: #3A64B8; --accent-text: #9DB6E4; --accent-soft: #1C2B47; --on-accent: #FFFFFF;
-    --green: #4E9E6B; --amber: #C08A3A; --red: #B34848; --income: #5FA8C9; --green-text: #7CCB97; --amber-text: #E0B36A; --red-text: #E58A8A; --income-text: #8CC3DB;
+    --bg: #0B111C; --card: #151C28; --card-2: #1E2633; --text: #ECEEF2; --muted: #969CA8; --border: #283040;
+    --accent: #2F6FD6; --accent-text: #6EA2F5; --accent-soft: #172338; --on-accent: #FFFFFF;
+    --green: #3FAE62; --amber: #D09A3A; --red: #C0403A; --income: #3FAE62; --green-text: #6CC98A; --amber-text: #E2B566; --red-text: #F07D76; --income-text: #6CC98A;
     --shadow: none; --card-border: 0;
-    --hero-from: #121C2D; --hero-to: #121C2D; --toast-bg: #E3E8F0; --toast-text: #0C1422; --backdrop: rgba(2, 8, 20, 0.65); --seg-active: #26334D;
+    --hero-from: #121C2D; --hero-to: #121C2D; --toast-bg: #ECEEF2; --toast-text: #0B111C; --backdrop: rgba(2, 8, 20, 0.65); --seg-active: #2B3240;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0C1422; --card: #121C2D; --card-2: #19253A; --text: #E3E8F0; --muted: #8E9AB0; --border: #222E44;
-  --accent: #3A64B8; --accent-text: #9DB6E4; --accent-soft: #1C2B47; --on-accent: #FFFFFF;
-  --green: #4E9E6B; --amber: #C08A3A; --red: #B34848; --income: #5FA8C9; --green-text: #7CCB97; --amber-text: #E0B36A; --red-text: #E58A8A; --income-text: #8CC3DB;
+  --bg: #0B111C; --card: #151C28; --card-2: #1E2633; --text: #ECEEF2; --muted: #969CA8; --border: #283040;
+  --accent: #2F6FD6; --accent-text: #6EA2F5; --accent-soft: #172338; --on-accent: #FFFFFF;
+  --green: #3FAE62; --amber: #D09A3A; --red: #C0403A; --income: #3FAE62; --green-text: #6CC98A; --amber-text: #E2B566; --red-text: #F07D76; --income-text: #6CC98A;
   --shadow: none; --card-border: 0;
-  --hero-from: #121C2D; --hero-to: #121C2D; --toast-bg: #E3E8F0; --toast-text: #0C1422; --backdrop: rgba(2, 8, 20, 0.65); --seg-active: #26334D;
+  --hero-from: #121C2D; --hero-to: #121C2D; --toast-bg: #ECEEF2; --toast-text: #0B111C; --backdrop: rgba(2, 8, 20, 0.65); --seg-active: #2B3240;
   color-scheme: dark;
 }
 
@@ -193,7 +193,7 @@ body.has-page .quick-entry, body.has-page .tabbar { visibility: hidden; }
 .row-right { text-align: right; flex: none; max-width: 50%; }
 .row-amt { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .row-chev { color: var(--muted); }
-.badge { flex: none; display: grid; place-items: center; color: var(--badge-color); background: none; }
+.badge { flex: none; display: grid; place-items: center; color: var(--muted); background: none; }
 .kv { display: flex; justify-content: space-between; gap: 1rem; }
 .kv > :last-child { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }

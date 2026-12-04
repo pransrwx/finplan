@@ -27,7 +27,7 @@ export function applyTheme(theme) {
   else delete root.dataset.theme;
   const dark = theme === 'dark' || (theme !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   for (const m of document.querySelectorAll('meta[name="theme-color"]')) {
-    m.setAttribute('content', dark ? '#07111F' : '#F3F6FB');
+    m.setAttribute('content', dark ? '#0B111C' : '#F2F3F6');
   }
 }
 

@@ -259,7 +259,7 @@ function insightsView(box) {
   if (list.length) {
     const subs = subscriptionMonthlyTotal(S);
     const c5 = card(sectionTitle('Tips'));
-    for (const x of list) c5.appendChild(h('div', { class: 'tip' }, badge(x.kind === 'over' ? 'alert' : x.kind === 'subs' ? 'repeat' : 'sparkle', x.kind === 'over' ? '#B34848' : '#5B7FC7', 32), h('p', { text: x.text })));
+    for (const x of list) c5.appendChild(h('div', { class: 'tip' }, badge(x.kind === 'over' ? 'alert' : x.kind === 'subs' ? 'repeat' : 'info', x.kind === 'over' ? '#B34848' : '#5B7FC7', 32), h('p', { text: x.text })));
     if (subs.items.length) c5.appendChild(h('p', { class: 'muted', text: subs.items.map((i) => i.name + ' ' + money(i.monthly)).join(' · ') }));
     box.appendChild(c5);
   }

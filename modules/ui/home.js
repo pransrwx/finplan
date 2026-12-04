@@ -270,7 +270,7 @@ export function renderHome(view) {
   const dismissed = getSetting('dismissedTips') || [];
   const tip = tips(S, t).find((x) => !dismissed.includes(x.id));
   if (tip) {
-    const c = h('section', { class: 'card' }, h('div', { class: 'tip' }, badge('sparkle', '#5B7FC7', 32), h('p', { text: tip.text }), h('button', { class: 'icon-btn', type: 'button', attrs: { 'aria-label': 'Dismiss tip' }, on: { click: guard(async () => {
+    const c = h('section', { class: 'card' }, h('div', { class: 'tip' }, badge('info', '#5B7FC7', 32), h('p', { text: tip.text }), h('button', { class: 'icon-btn', type: 'button', attrs: { 'aria-label': 'Dismiss tip' }, on: { click: guard(async () => {
       c.remove();
       await setSetting('dismissedTips', [...dismissed, tip.id].slice(-200));
     }) } }, icon('x', 20))));

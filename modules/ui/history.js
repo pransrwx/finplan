@@ -139,7 +139,7 @@ export function txRow(t, { balance = null } = {}) {
     sub = (w ? w.name : '?') + ' to ' + (tw ? tw.name : t.goalId ? 'goal' : '?');
     sign = '';
   } else if (t.type === 'adjustment') {
-    iconKey = 'sparkle';
+    iconKey = 'sliders';
     color = '#78716C';
     sub = 'Balance adjustment';
     sign = t.direction === 'out' ? '\u2212' : '+';
@@ -431,7 +431,7 @@ export function openWalletDetail(walletId) {
       if (ci.available !== null) head.appendChild(h('div', { class: 'muted', text: money(ci.available) + ' available of ' + money(w.creditLimit) }));
       if (w.dueDay) head.appendChild(h('div', { class: 'muted', text: 'Due every ' + w.dueDay + (w.statementDay ? ', statement on the ' + w.statementDay : '') }));
     }
-    head.appendChild(h('div', { class: 'btn-row' }, button('Edit wallet', () => openWalletForm(w), { iconName: 'settings' }), button('Adjust balance', () => openTxEditor({ type: 'adjustment', walletId: w.id, date: today(), name: 'Adjustment', attachmentIds: [] }, { isNew: true }), { iconName: 'sparkle' })));
+    head.appendChild(h('div', { class: 'btn-row' }, button('Edit wallet', () => openWalletForm(w), { iconName: 'settings' }), button('Adjust balance', () => openTxEditor({ type: 'adjustment', walletId: w.id, date: today(), name: 'Adjustment', attachmentIds: [] }, { isNew: true }), { iconName: 'sliders' })));
     body.appendChild(head);
     if (w.kind === 'investment') {
       const hs = S.holdings.filter((x) => x.walletId === w.id);

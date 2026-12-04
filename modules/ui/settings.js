@@ -2,7 +2,7 @@
 import { h, card, sectionTitle, button, money, openPage, listRow, toggle, segmented, toast, confirmSheet, promptSheet, emptyState, field, textInput } from './dom.js';
 import { app, getSetting, setSetting, loadProfile, createProfile, save, saveMany, softDelete } from '../data.js';
 import { walletBalances, creditInfo, holdingsValue } from '../finance.js';
-import { storageStatus, requestPersist } from '../db.js';
+import { storageStatus, requestPersist, DB } from '../db.js';
 import { openWalletForm, openCategoryForm, openRecurringForm, openHoldingForm } from './forms.js';
 import { openBackups } from './backup-ui.js';
 import { openImportExport } from './importexport-ui.js';
@@ -22,7 +22,19 @@ export function openSettings() {
     body.appendChild(card(row('shield', 'Backup & Restore', 'Automatic backups on this iPhone', openBackups), row('download', 'Import & Export', 'Backup files, CSV, Notion', openImportExport), row('receipt', 'Statements', 'Income and expense statement, CSV, PDF', openStatements)));
     body.appendChild(card(row('trending-up', 'Investments', getSetting('cryptoPrices') ? 'Crypto prices on' : 'Crypto prices off', openInvestments), row('lock', 'Privacy screen', pinEnabled() ? 'PIN on' : 'Off', openPrivacy), row('sun', 'Appearance and preferences', themeLabel(), openPreferences)));
     body.appendChild(card(row('check', 'Diagnostics', 'Self-tests and error log', openDiagnostics), row('alert', 'About', 'Version ' + APP_VERSION + ', privacy', openAbout)));
+    body.appendChild(card(h('p', { class: 'muted', text: 'Start over: removes every profile, entry, backup, setting and the PIN from this iPhone. Save a backup file first if you might want anything back.' }), button('Erase all data', guard(eraseAll), { kind: 'danger', iconName: 'trash' })));
   });
+}
+
+async function eraseAll() {
+  const ok = await confirmSheet('Erase all FinPlan data on this iPhone? This cannot be undone. Automatic backups are erased too.', { title: 'Erase all data', danger: true, okLabel: 'Continue' });
+  if (!ok) return;
+  const typed = await promptSheet({ title: 'Confirm erase', label: 'Type ERASE to confirm', okLabel: 'Erase', validate: (v) => (v.trim().toUpperCase() === 'ERASE' ? null : 'Type ERASE to confirm') });
+  if (!typed) return;
+  const name = app.db.name;
+  app.db.close();
+  await DB.deleteDatabase(name);
+  location.reload();
 }
 
 function themeLabel() {

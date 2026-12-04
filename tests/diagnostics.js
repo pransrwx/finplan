@@ -28,7 +28,8 @@ export function fixture(today = '2026-12-04') {
   const now = 1764806400000;
   const profileId = uuid();
   const categories = makeCategories(profileId, now);
-  const wallets = SEED_WALLETS.map((w, i) => makeWallet(profileId, now, w.template, w.balance, i));
+  const TEST_BAL = { BDO: 960000, MariBank: 490000, Cash: 125000 };
+  const wallets = SEED_WALLETS.map((w, i) => makeWallet(profileId, now, w.template, TEST_BAL[w.template] || 0, i));
   const cc = makeWallet(profileId, now, 'Credit card', 500000, 9, 'Visa');
   cc.creditLimit = 3000000;
   cc.dueDay = 15;

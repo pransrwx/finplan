@@ -54,7 +54,7 @@ export function startOnboarding({ onDone, requestPersist }) {
         if (!showAll && !chosen.has(t.template) && !['BDO', 'BPI', 'GCash', 'Maya', 'Cash', 'MariBank', 'Chinabank', 'Credit card'].includes(t.template)) continue;
         const w = chosen.get(t.template);
         const tg = toggle(t.template, !!w);
-        const amt = textInput({ value: w ? centavosToInput(w.balance) : '', inputmode: 'decimal', maxlength: 16, placeholder: t.kind === 'credit' ? 'Amount owed' : 'Balance today' });
+        const amt = textInput({ value: w && w.balance ? centavosToInput(w.balance) : '', inputmode: 'decimal', maxlength: 16, placeholder: t.kind === 'credit' ? 'Amount owed' : 'Balance today' });
         amt.setAttribute('aria-label', t.template + (t.kind === 'credit' ? ' amount owed' : ' balance'));
         amt.hidden = !w;
         tg.input.addEventListener('change', () => (amt.hidden = !tg.input.checked));

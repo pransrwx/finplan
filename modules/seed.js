@@ -25,9 +25,9 @@ export const WALLET_TEMPLATES = [
 ];
 
 export const SEED_WALLETS = [
-  { template: 'BDO', balance: 960000 },
-  { template: 'MariBank', balance: 490000 },
-  { template: 'Cash', balance: 125000 },
+  { template: 'BDO', balance: 0 },
+  { template: 'MariBank', balance: 0 },
+  { template: 'Cash', balance: 0 },
   { template: 'GCash', balance: 0 },
   { template: 'Chinabank', balance: 0 },
 ];

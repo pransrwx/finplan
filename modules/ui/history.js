@@ -8,7 +8,6 @@ import { parseAmount, holdingValueCentavos } from '../money.js';
 import { openTxEditor, openWalletForm, openHoldingForm } from './forms.js';
 import { guard } from '../errors.js';
 
-const CEBU_START = '2026-11-01';
 const st = { mode: 'month', anchor: null, from: null, to: null, search: '', f: { walletId: '', categoryId: '', type: '', min: null, max: null } };
 
 export function periodRange() {
@@ -21,8 +20,6 @@ export function periodRange() {
       const s = startOfWeek(a);
       return { from: s, to: addDays(s, 6), label: formatDay(s, { weekday: false }) + ' - ' + formatDay(addDays(s, 6), { weekday: false }) };
     }
-    case 'cebu':
-      return { from: CEBU_START, to: t, label: 'Since Nov 1, 2026' };
     case 'custom':
       return { from: st.from || startOfMonth(t), to: st.to || t, label: 'Custom' };
     default:
@@ -311,13 +308,19 @@ export function renderHistory(view, params = {}) {
   const listBox = h('div');
   const search = h('input', { class: 'input', type: 'search', value: st.search, attrs: { placeholder: 'Search name, note, category', 'aria-label': 'Search', autocomplete: 'off', maxlength: '80' } });
   const filterBtn = iconButton('filter', 'Filters', () => openFilters(refresh));
+  const rangeBtn = iconButton('calendar', 'Pick a date range', () => {
+    const r0 = periodRange();
+    st.from = r0.from;
+    st.to = r0.to;
+    st.mode = 'custom';
+    seg.setValue('');
+    refresh();
+  });
   const seg = segmented(
     [
       { value: 'day', label: 'Day' },
       { value: 'week', label: 'Week' },
       { value: 'month', label: 'Month' },
-      { value: 'cebu', label: 'Cebu' },
-      { value: 'custom', label: 'Custom' },
     ],
     st.mode,
     (v) => {
@@ -349,9 +352,12 @@ export function renderHistory(view, params = {}) {
       };
       from.addEventListener('change', apply);
       to.addEventListener('change', apply);
-      navBox.appendChild(h('div', { class: 'form-row' }, from, to));
-    } else if (st.mode === 'cebu') {
-      navBox.appendChild(h('div', { class: 'period-nav' }, h('span', { class: 'label-strong', text: r.label })));
+      navBox.appendChild(h('div', { class: 'form' }, h('div', { class: 'form-row' }, from, to), button('Back to months', () => {
+        st.mode = 'month';
+        st.anchor = null;
+        seg.setValue('month');
+        refresh();
+      }, { kind: 'ghost', cls: 'btn-small' })));
     } else {
       const prev = iconButton('chevron', 'Previous', () => {
         shift(-1);
@@ -369,6 +375,7 @@ export function renderHistory(view, params = {}) {
     const S = app.S;
     renderNav();
     filterBtn.classList.toggle('chip-on', filtersActive());
+    rangeBtn.classList.toggle('chip-on', st.mode === 'custom');
     const r = periodRange();
     const list = sortTx(filtered(S, r));
     const sm = summary(list, r.from, r.to);
@@ -396,7 +403,7 @@ export function renderHistory(view, params = {}) {
 
   view.appendChild(seg);
   view.appendChild(navBox);
-  view.appendChild(h('div', { class: 'toolbar' }, search, filterBtn));
+  view.appendChild(h('div', { class: 'toolbar' }, search, rangeBtn, filterBtn));
   view.appendChild(summaryBox);
   view.appendChild(listBox);
   refresh();

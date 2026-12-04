@@ -32,7 +32,6 @@ function period(s, today) {
     return { from: st, to: endOfMonth(st), label: 'last month' };
   }
   if (s.includes('this year')) return { from: today.slice(0, 4) + '-01-01', to: today, label: 'this year' };
-  if (s.includes('cebu')) return { from: '2026-11-01', to: today, label: 'since Nov 1 (Cebu)' };
   const words = s.split(' ');
   for (let i = 0; i < words.length; i++) {
     const w = words[i].replace(/[^a-z]/g, '');

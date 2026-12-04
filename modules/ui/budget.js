@@ -1,10 +1,10 @@
 // Budget and Insights.
 import { h, clear, card, sectionTitle, progress, money, listRow, segmented, iconButton, openPage, emptyState, badge, button } from './dom.js';
-import { app } from '../data.js';
-import { today, addMonths, startOfMonth, endOfMonth, formatMonth } from '../dates.js';
+import { app, getSetting, setSetting } from '../data.js';
+import { today, addMonths, addDays, diffDays, startOfMonth, endOfMonth, startOfWeek, formatMonth, formatDay, splitKey, WEEKDAYS_SHORT } from '../dates.js';
 import { budgetRows, byId, rootCategoryId, isSpending, spendByCategory } from '../finance.js';
-import { tips, monthOverMonth, topNames, subscriptionMonthlyTotal } from '../insights.js';
-import { barChart, lineChart } from './charts.js';
+import { tips, topNames, subscriptionMonthlyTotal, periodStats, categoryChanges } from '../insights.js';
+import { barChart, lineChart, donutChart, columnChart } from './charts.js';
 import { txRow } from './history.js';
 import { openCategoryForm } from './forms.js';
 import { navigate } from './app-shell.js';
@@ -82,44 +82,187 @@ function openDrill(catId, mk) {
   });
 }
 
+const ins = { mode: 'month', anchor: null };
+const COLOR_FALLBACK = ['#5B7FC7', '#4E9E6B', '#C08A3A', '#B35F8F', '#4E93B5', '#8A6FC2', '#B34848', '#7A8699'];
+
+function insRange(t) {
+  const a = ins.anchor || t;
+  if (ins.mode === 'week') {
+    const s0 = startOfWeek(a);
+    return { from: s0, to: addDays(s0, 6), label: formatDay(s0, { weekday: false }) + ' - ' + formatDay(addDays(s0, 6), { weekday: false }), word: 'week' };
+  }
+  const m0 = startOfMonth(a);
+  return { from: m0, to: endOfMonth(m0), label: formatMonth(m0.slice(0, 7)), word: 'month' };
+}
+
+function prevRange(r, t) {
+  if (ins.mode === 'week') {
+    const from = addDays(r.from, -7);
+    let to = addDays(r.to, -7);
+    if (r.to >= t && r.from <= t) to = addDays(t, -7);
+    return { from, to };
+  }
+  const from = addMonths(r.from, -1, 1);
+  let to = endOfMonth(from);
+  if (r.to >= t && r.from <= t) {
+    const day = Number(t.slice(8));
+    const cand = addDays(from, day - 1);
+    to = cand < to ? cand : to;
+  }
+  return { from, to };
+}
+
+function pctText(cur, prev) {
+  if (!prev) return cur ? 'nothing to compare yet' : '';
+  const p = Math.round(((cur - prev) / prev) * 100);
+  return p === 0 ? 'same as last ' + ins.mode : (p > 0 ? p + '% more' : -p + '% less') + ' than last ' + ins.mode;
+}
+
+function stat(label, value, sub, cls = '') {
+  return h('div', null, h('div', { class: 'label', text: label }), h('div', { class: ['v', cls], text: value }), sub ? h('div', { class: 'sub', text: sub }) : null);
+}
+
 function insightsView(box) {
   const S = app.S;
   const t = today();
-  const from = startOfMonth(t);
-  const byCat = spendByCategory(S, from, t);
+  const r = insRange(t);
+  const pr = prevRange(r, t);
   const cm = byId(S.categories);
-  const mom = monthOverMonth(S, t);
-  const rows = [...byCat.entries()]
-    .map(([id, v]) => ({ label: (cm.get(id) || { name: 'Uncategorized' }).name, value: v, prev: mom.prev.get(id) || 0, color: (cm.get(id) || {}).color }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 10);
-  const c1 = card(sectionTitle('Spending by category'), h('div', { class: 'muted', text: formatMonth(t.slice(0, 7)) + ', with the same days last month in grey' }));
-  if (rows.length) c1.appendChild(barChart(rows, { title: 'Spending by category this month' }));
-  else c1.appendChild(h('p', { class: 'muted', text: 'No spending yet this month.' }));
-  box.appendChild(c1);
+  const stats = periodStats(S, r.from, r.to, t);
+  const pstats = periodStats(S, pr.from, pr.to, t);
 
-  const diff = mom.curTotal - mom.prevTotal;
-  box.appendChild(card(sectionTitle('Month over month'), h('div', { class: 'kv' }, h('span', { text: 'This month (day ' + mom.day + ')' }), h('span', { text: money(mom.curTotal) })), h('div', { class: 'kv' }, h('span', { text: 'Same days last month' }), h('span', { text: money(mom.prevTotal) })), h('div', { class: 'kv' }, h('span', { text: 'Difference' }), h('span', { class: diff > 0 ? 'neg' : 'pos', text: money(diff, { sign: true }) })), h('div', { class: 'kv' }, h('span', { class: 'muted', text: 'All of last month' }), h('span', { class: 'muted', text: money(mom.prevFullTotal) }))));
+  // period picker
+  const prev = iconButton('chevron', 'Previous ' + ins.mode, () => {
+    ins.anchor = ins.mode === 'week' ? addDays(r.from, -7) : addMonths(r.from, -1, 1);
+    rerender();
+  });
+  prev.firstChild.classList.add('flip');
+  const next = iconButton('chevron', 'Next ' + ins.mode, () => {
+    ins.anchor = ins.mode === 'week' ? addDays(r.from, 7) : addMonths(r.from, 1, 1);
+    rerender();
+  });
+  next.disabled = r.to >= t;
+  box.appendChild(
+    h('div', { class: 'form' },
+      segmented([{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }], ins.mode, (v) => {
+        ins.mode = v;
+        ins.anchor = null;
+        rerender();
+      }, 'Insights period'),
+      h('div', { class: 'period-nav' }, prev, h('span', { class: 'label-strong', text: r.label }), next),
+    ),
+  );
 
-  const top = topNames(S, from, t, 5);
-  const c3 = card(sectionTitle('Top 5 this month'));
-  if (!top.length) c3.appendChild(h('p', { class: 'muted', text: 'Nothing yet.' }));
-  top.forEach((x, i) => c3.appendChild(listRow({ title: i + 1 + '. ' + x.name, subtitle: x.count + (x.count === 1 ? ' time' : ' times'), right: money(x.total), onClick: () => navigate('history', { filter: { from, to: t, search: x.name.toLowerCase() } }) })));
-  box.appendChild(c3);
+  if (!stats.spent && !stats.income) {
+    box.appendChild(card(emptyState('pie-chart', 'Nothing recorded for this ' + r.word + '.')));
+    return;
+  }
+
+  // summary
+  const current = r.from <= t && r.to >= t;
+  const dim = ins.mode === 'month' ? diffDays(r.from, r.to) + 1 : 7;
+  const projected = current ? stats.dailyAvg * dim : null;
+  box.appendChild(
+    card(
+      sectionTitle('Summary'),
+      h('div', { class: 'stat-grid' },
+        stat('Spent', money(stats.spent), pctText(stats.spent, pstats.spent)),
+        stat('Daily average', money(stats.dailyAvg), stats.days + (stats.days === 1 ? ' day' : ' days') + ' counted'),
+        stat('Income', money(stats.income), null, stats.income ? 'inc' : ''),
+        stat('Net', money(stats.net, { sign: true }), null, stats.net >= 0 ? 'pos' : 'neg'),
+        stat('Biggest day', stats.biggest ? money(stats.biggest.value) : '-', stats.biggest ? formatDay(stats.biggest.date) : null),
+        projected !== null ? stat('On pace for', money(projected), 'by the end of this ' + r.word) : stat('No-spend days', String(stats.noSpend), null),
+      ),
+    ),
+  );
+
+  // where it went
+  const byCat = spendByCategory(S, r.from, r.to);
+  const prevCat = spendByCategory(S, pr.from, pr.to);
+  const all = [...byCat.entries()].map(([id, v], i) => {
+    const c = cm.get(id);
+    return { id, label: c ? c.name : 'Uncategorized', value: v, prev: prevCat.get(id) || 0, color: (c && c.color) || COLOR_FALLBACK[i % COLOR_FALLBACK.length] };
+  }).sort((a, b) => b.value - a.value);
+  let rows = all;
+  if (all.length > 7) {
+    const rest = all.slice(6);
+    rows = [...all.slice(0, 6), { id: null, label: 'Everything else', value: rest.reduce((n, x) => n + x.value, 0), prev: rest.reduce((n, x) => n + x.prev, 0), color: '#7A8699' }];
+  }
+  const chartBox = h('div');
+  const chartKind = getSetting('insightsChart') || 'pie';
+  const drawChart = (kind) => {
+    clear(chartBox);
+    if (!rows.length) return chartBox.appendChild(h('p', { class: 'muted', text: 'No spending in this ' + r.word + '.' }));
+    if (kind === 'bars') chartBox.appendChild(barChart(rows, { title: 'Spending by category, with last ' + ins.mode + ' in grey' }));
+    else chartBox.appendChild(donutChart(rows, { title: 'Spending by category', centerLabel: 'Spent', centerValue: money(stats.spent) }));
+  };
+  drawChart(chartKind);
+  const legend = h('div', { class: 'legend-list' });
+  for (const x of rows) {
+    const dot = h('span', { class: 'swatch-dot' });
+    dot.style.background = x.color;
+    const pct = stats.spent ? Math.round((x.value / stats.spent) * 100) : 0;
+    legend.appendChild(
+      h('button', { class: 'legend-row', type: 'button', on: { click: () => (x.id && x.id !== 'none' ? navigate('history', { filter: { from: r.from, to: r.to, categoryId: x.id } }) : navigate('history', { filter: { from: r.from, to: r.to } })) } },
+        dot, h('span', { class: 'ln', text: x.label }), h('span', { class: 'lp', text: pct + '%' }), h('span', { class: 'la', text: money(x.value) })),
+    );
+  }
+  box.appendChild(
+    card(
+      sectionTitle('Where it went'),
+      segmented([{ value: 'pie', label: 'Pie' }, { value: 'bars', label: 'Bars' }], chartKind, (v) => {
+        drawChart(v);
+        setSetting('insightsChart', v);
+      }, 'Chart type'),
+      chartBox,
+      legend,
+    ),
+  );
+
+  // daily spending
+  const days = stats.daily.filter((x) => x.date <= t || r.to < t);
+  const hiIdx = stats.biggest ? days.findIndex((x) => x.date === stats.biggest.date) : -1;
+  const pts = days.map((x) => ({ label: ins.mode === 'week' ? WEEKDAYS_SHORT[new Date(...splitKey(x.date).map((v, k) => (k === 1 ? v - 1 : v))).getDay()] : String(Number(x.date.slice(8))), value: x.value }));
+  box.appendChild(card(sectionTitle('Day by day'), h('div', { class: 'muted', text: 'Dashed line is your daily average. The brighter bar is your biggest day.' }), columnChart(pts, { title: 'Spending per day', avg: stats.dailyAvg, highlight: hiIdx, labelEvery: ins.mode === 'week' ? 1 : 5 })));
+
+  // changes vs last period
+  const changes = categoryChanges(byCat, prevCat).slice(0, 5);
+  if (changes.length && pstats.spent) {
+    const c = card(sectionTitle('Compared with last ' + ins.mode), h('div', { class: 'muted', text: formatDay(pr.from, { weekday: false }) + ' to ' + formatDay(pr.to, { weekday: false }) }));
+    for (const x of changes) {
+      const name = (cm.get(x.id) || { name: 'Uncategorized' }).name;
+      c.appendChild(h('div', { class: 'change-row' }, h('span', { class: 'cn', text: name }), h('span', { class: 'muted', text: money(x.prev) + ' to ' + money(x.cur) }), h('span', { class: ['cv', x.diff > 0 ? 'neg' : 'pos'], text: money(x.diff, { sign: true }) })));
+    }
+    box.appendChild(c);
+  }
+
+  // weekday pattern (month only)
+  if (ins.mode === 'month' && stats.days >= 7) {
+    const order = [1, 2, 3, 4, 5, 6, 0];
+    const wpts = order.map((d) => ({ label: WEEKDAYS_SHORT[d], value: stats.weekdayAvg[d] }));
+    const maxIdx = wpts.reduce((bi, p, i) => (p.value > wpts[bi].value ? i : bi), 0);
+    box.appendChild(card(sectionTitle('Your spending week'), h('div', { class: 'muted', text: 'Average spent on each day of the week. You spend the most on ' + ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'][maxIdx] + '.' }), columnChart(wpts, { title: 'Average spending by weekday', highlight: maxIdx })));
+  }
+
+  // top places
+  const top = topNames(S, r.from, r.to, 5);
+  if (top.length) {
+    const c3 = card(sectionTitle('Top 5'));
+    top.forEach((x, i) => c3.appendChild(listRow({ title: i + 1 + '. ' + x.name, subtitle: x.count + (x.count === 1 ? ' time' : ' times'), right: money(x.total), onClick: () => navigate('history', { filter: { from: r.from, to: r.to, search: x.name.toLowerCase() } }) })));
+    box.appendChild(c3);
+  }
 
   const hist = [...S.netWorthHistory].sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-180);
-  const c4 = card(sectionTitle('Net worth trend'));
-  if (hist.length >= 2) c4.appendChild(lineChart(hist.map((x) => ({ date: x.date, value: x.total })), { title: 'Net worth over time', zero: false }));
-  else c4.appendChild(h('p', { class: 'muted', text: 'The trend appears after a few days of use. FinPlan records your net worth each day you open it.' }));
-  box.appendChild(c4);
+  if (hist.length >= 2) box.appendChild(card(sectionTitle('Net worth trend'), lineChart(hist.map((x) => ({ date: x.date, value: x.total })), { title: 'Net worth over time', zero: false })));
 
-  const subs = subscriptionMonthlyTotal(S);
-  const c5 = card(sectionTitle('Tips'));
-  const list = tips(S, t);
-  if (!list.length) c5.appendChild(h('p', { class: 'muted', text: 'No tips right now. You are on track.' }));
-  for (const x of list) c5.appendChild(h('div', { class: 'tip' }, badge(x.kind === 'over' ? 'alert' : x.kind === 'subs' ? 'repeat' : 'sparkle', x.kind === 'over' ? '#DC2626' : '#5B7FC7', 32), h('p', { text: x.text })));
-  if (subs.items.length) c5.appendChild(h('p', { class: 'muted', text: subs.items.map((i) => i.name + ' ' + money(i.monthly)).join(' \u00b7 ') }));
-  box.appendChild(c5);
+  const list = current ? tips(S, t) : [];
+  if (list.length) {
+    const subs = subscriptionMonthlyTotal(S);
+    const c5 = card(sectionTitle('Tips'));
+    for (const x of list) c5.appendChild(h('div', { class: 'tip' }, badge(x.kind === 'over' ? 'alert' : x.kind === 'subs' ? 'repeat' : 'sparkle', x.kind === 'over' ? '#B34848' : '#5B7FC7', 32), h('p', { text: x.text })));
+    if (subs.items.length) c5.appendChild(h('p', { class: 'muted', text: subs.items.map((i) => i.name + ' ' + money(i.monthly)).join(' · ') }));
+    box.appendChild(c5);
+  }
 }
 
 let container = null;

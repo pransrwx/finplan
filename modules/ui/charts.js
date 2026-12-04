@@ -91,3 +91,60 @@ export function lineChart(points, { title = 'Line chart', markers = [], zero = t
 }
 
 export { formatMoney };
+
+// Donut chart: rows [{label, value, color}]; total shown in the middle.
+export function donutChart(rows, { title = 'Donut chart', centerLabel = 'Total', centerValue = null } = {}) {
+  const size = 200;
+  const r = 78;
+  const sw = 26;
+  const C = 2 * Math.PI * r;
+  const total = rows.reduce((n, x) => n + x.value, 0);
+  const svg = s('svg', { viewBox: '0 0 ' + size + ' ' + size, class: 'chart donut', role: 'img', 'aria-label': title });
+  svg.appendChild(s('title', {}, title));
+  svg.appendChild(s('circle', { cx: 100, cy: 100, r, fill: 'none', 'stroke-width': sw, class: 'donut-track' }));
+  let acc = 0;
+  const gap = rows.length > 1 ? 1.5 : 0;
+  for (const x of rows) {
+    if (!total || x.value <= 0) continue;
+    const len = (x.value / total) * C;
+    const seg = s('circle', { cx: 100, cy: 100, r, fill: 'none', 'stroke-width': sw, 'stroke-dasharray': Math.max(0.5, len - gap).toFixed(2) + ' ' + C.toFixed(2), 'stroke-dashoffset': (-acc).toFixed(2), transform: 'rotate(-90 100 100)' });
+    seg.style.stroke = x.color || 'var(--accent)';
+    svg.appendChild(seg);
+    acc += len;
+  }
+  svg.appendChild(s('text', { x: 100, y: 94, 'text-anchor': 'middle', class: 'donut-label' }, centerLabel));
+  svg.appendChild(s('text', { x: 100, y: 116, 'text-anchor': 'middle', class: 'donut-value' }, centerValue !== null ? centerValue : formatMoney(total)));
+  return svg;
+}
+
+// Vertical columns: points [{label, value}], optional average line and highlighted index.
+export function columnChart(points, { title = 'Column chart', avg = null, highlight = -1, labelEvery = 1 } = {}) {
+  const W = 340;
+  const H = 160;
+  const padL = 36;
+  const padB = 18;
+  const padT = 8;
+  const svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'chart', role: 'img', 'aria-label': title });
+  svg.appendChild(s('title', {}, title));
+  if (!points.length) return svg;
+  const max = Math.max(1, ...points.map((p) => p.value), avg || 0);
+  const n = points.length;
+  const slot = (W - padL) / n;
+  const bw = Math.max(2, Math.min(28, slot * 0.66));
+  const y = (v) => padT + (1 - v / max) * (H - padT - padB);
+  for (const v of [max, max / 2]) {
+    svg.appendChild(s('line', { x1: padL, x2: W, y1: y(v), y2: y(v), class: 'axis' }));
+    svg.appendChild(s('text', { x: padL - 4, y: y(v) + 3, 'text-anchor': 'end' }, short(Math.round(v))));
+  }
+  svg.appendChild(s('line', { x1: padL, x2: W, y1: y(0), y2: y(0), class: 'axis' }));
+  points.forEach((p, i) => {
+    const cx = padL + slot * i + slot / 2;
+    if (p.value > 0) svg.appendChild(s('rect', { x: (cx - bw / 2).toFixed(1), y: y(p.value).toFixed(1), width: bw.toFixed(1), height: Math.max(1, y(0) - y(p.value)).toFixed(1), rx: Math.min(3, bw / 3).toFixed(1), class: i === highlight ? 'bar bar-hi' : 'bar' }));
+    if (i % labelEvery === 0 || i === n - 1) svg.appendChild(s('text', { x: cx.toFixed(1), y: H - 4, 'text-anchor': 'middle' }, p.label));
+  });
+  if (avg) {
+    svg.appendChild(s('line', { x1: padL, x2: W, y1: y(avg), y2: y(avg), class: 'avg' }));
+    svg.appendChild(s('text', { x: W, y: y(avg) - 4, 'text-anchor': 'end', class: 'avg-text' }, 'avg ' + short(avg)));
+  }
+  return svg;
+}

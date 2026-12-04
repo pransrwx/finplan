@@ -14,6 +14,7 @@ import { uuid } from '../modules/crypto.js';
 import { defaultDailyRate, computeAdjusted, occurrenceAmount, withAdjustment, pruneAdjustments } from '../modules/payroll.js';
 import { validateRecord } from '../modules/validate.js';
 import { pendingRecurring as pendingRec } from '../modules/finance.js';
+import { periodStats, categoryChanges } from '../modules/insights.js';
 
 // App files to scan come from the service worker precache list, plus the worker itself.
 export async function appFiles(env) {
@@ -75,7 +76,7 @@ class Suite {
 
 // ---------- payday adjustments ----------
 function paydaySuite() {
-  const s = new Suite('Payday adjustments');
+  const s = new Suite('Payday adjustments and insights');
   const f = fixture();
   const r = f.S.recurring[0];
   const semi = { ...r, amount: 1369000, frequency: 'semimonthly' };
@@ -107,6 +108,17 @@ function paydaySuite() {
   s.check('rejects bad date', bad([{ date: '2026-13-05', amount: 1, note: '', lines: [] }]));
   s.check('rejects duplicate dates', bad([{ date: '2026-12-05', amount: 1 }, { date: '2026-12-05', amount: 2 }]));
   s.check('rejects unknown line kind', bad([{ date: '2026-12-05', amount: 1, lines: [{ kind: 'bonus', halfDays: 0, amount: 1 }] }]));
+  const f3 = fixture();
+  f3.S.transactions = [tx(f3, { amount: 10000, date: '2026-12-01' }), tx(f3, { amount: 5000, date: '2026-12-01' }), tx(f3, { amount: 30000, date: '2026-12-03' }), tx(f3, { type: 'income', amount: 100000, date: '2026-12-02' }), tx(f3, { amount: 999, date: '2026-12-05' }), tx(f3, { amount: 777, date: '2026-12-02', deleted: true })];
+  const ps = periodStats(f3.S, '2026-12-01', '2026-12-31', '2026-12-04');
+  s.equal('period spent', ps.spent, 45999);
+  s.equal('period income', ps.income, 100000);
+  s.equal('daily average counts days up to today', ps.dailyAvg, Math.round(45999 / 4));
+  s.equal('biggest day', ps.biggest && ps.biggest.date, '2026-12-03');
+  s.equal('no-spend days so far', ps.noSpend, 2);
+  s.equal('daily series covers the month', ps.daily.length, 31);
+  const ch = categoryChanges(new Map([['a', 500], ['b', 100]]), new Map([['a', 1000], ['c', 300]]));
+  s.equal('changes sorted by size', ch.map((x) => x.id + ':' + x.diff), ['a:-500', 'c:-300', 'b:100']);
   s.check('rejects too many', bad(Array.from({ length: 25 }, (_, i) => ({ date: addDays('2027-01-01', i), amount: 1 }))));
   return s;
 }

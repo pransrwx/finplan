@@ -74,6 +74,19 @@ The adjust sheet works from a daily rate (estimated as usual pay x pays per year
 
 The new amount shows on Home, in the forecast and in "Coming up", and is what gets recorded when the payday is confirmed or posted. If a payday comes to zero, confirming it records nothing. "Use the usual amount" removes the adjustment.
 
+### Insights
+
+Budget, Insights shows a week or a month (use the arrows to go back):
+
+- Summary: spent, daily average, income, net, biggest day, and either the pace for the current month or no-spend days for past ones
+- Where it went: a pie chart you can switch to bars (bars show last period in grey), with a tappable list that opens those entries in History
+- Day by day: spending per day with your average marked
+- Compared with last week or month, by category
+- Your spending week: average spent on each weekday
+- Top 5 names, net worth trend and tips
+
+History has Day, Week and Month. The calendar button next to Filters picks any date range.
+
 ### Theme
 
 FinPlan uses a dark blue theme by default. Settings, Appearance and preferences offers Dark blue, Light, or Automatic (follows the iPhone).

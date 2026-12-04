@@ -370,6 +370,27 @@ textarea.input { resize: vertical; min-height: 5rem; }
 .chart .pay { fill: var(--income); }
 .chart .bar { fill: var(--accent); }
 .chart .bar-prev { fill: var(--border); }
+.chart .bar-hi { fill: var(--accent-text); }
+.chart .avg { stroke: var(--muted); stroke-dasharray: 4 3; }
+.chart .avg-text { fill: var(--muted); }
+.donut { max-width: 13rem; margin: 0 auto; }
+.chart .donut-track { stroke: var(--card-2); }
+.chart .donut-label { fill: var(--muted); font-size: 11px; }
+.chart .donut-value { fill: var(--text); font-size: 17px; font-weight: 700; }
+.legend-list { display: flex; flex-direction: column; }
+.legend-row { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; border: 0; background: none; color: inherit; width: 100%; text-align: left; padding: 0.25rem 0; cursor: pointer; font: inherit; }
+.legend-row + .legend-row { border-top: 1px solid var(--border); }
+.legend-row .ln { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend-row .lp { color: var(--muted); font-size: 0.8125rem; width: 2.75rem; text-align: right; font-variant-numeric: tabular-nums; }
+.legend-row .la { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 5rem; text-align: right; }
+.swatch-dot { width: 0.75rem; height: 0.75rem; border-radius: 3px; flex: none; }
+.stat-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.875rem 0.75rem; }
+.stat-grid .v { font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat-grid .sub { font-size: 0.75rem; color: var(--muted); }
+.change-row { display: flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; }
+.change-row + .change-row { border-top: 1px solid var(--border); }
+.change-row .cn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.change-row .cv { font-variant-numeric: tabular-nums; font-weight: 600; }
 .legend { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.8125rem; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 0.375rem; }
 .test-pass { color: var(--green-text); }

@@ -18,36 +18,6 @@ let preparedFile = null;
 let preparedAt = 0;
 let storageCache = null;
 
-export function ring(pct, label) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 36 36');
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', label);
-  const mk = (cls, extra) => {
-    const c = document.createElementNS(NS, 'circle');
-    c.setAttribute('cx', '18');
-    c.setAttribute('cy', '18');
-    c.setAttribute('r', '15.9155');
-    c.setAttribute('fill', 'none');
-    c.setAttribute('stroke-width', '3.2');
-    c.setAttribute('class', cls);
-    for (const k of Object.keys(extra || {})) c.setAttribute(k, extra[k]);
-    return c;
-  };
-  svg.appendChild(mk('ring-track'));
-  const p = Math.max(0, Math.min(100, pct));
-  if (p > 0) svg.appendChild(mk('ring-fill', { 'stroke-dasharray': p + ' 100', 'stroke-linecap': p >= 100 ? 'butt' : 'round', transform: 'rotate(-90 18 18)' }));
-  const t = document.createElementNS(NS, 'text');
-  t.setAttribute('x', '18');
-  t.setAttribute('y', '20.5');
-  t.setAttribute('text-anchor', 'middle');
-  t.setAttribute('class', 'ring-text');
-  t.textContent = Math.floor(pct) + '%';
-  svg.appendChild(t);
-  return svg;
-}
-
 function healthChip(container) {
   const chip = h('button', { class: 'health', type: 'button', on: { click: () => openBackups() } }, h('span', { class: 'dot dot-green' }), h('span', { text: 'Backups' }));
   container.appendChild(chip);
@@ -179,21 +149,22 @@ export function renderHome(view) {
   const nextPay = S.wallets.length ? pendingRecurring(S, addDays(t, 62)).find((p) => p.item.type === 'income' && p.date >= t) : null;
   const hero = h(
     'section',
-    { class: 'hero-card', attrs: { 'aria-label': 'Summary' } },
+    { class: 'hero-plain', attrs: { 'aria-label': 'Summary' } },
     h('div', { class: 'hero-label', text: 'Net worth' }),
     h('div', { class: 'hero', text: money(nw) }),
     h('div', { class: 'hero-delta' }, h('span', { class: ['num', month.net >= 0 ? 'up' : 'down'], text: money(month.net, { sign: true }) }), h('span', { text: ' this month' })),
-    sts
-      ? h(
-          'div',
-          { class: 'hero-split' },
-          h('div', null, h('div', { class: 'hero-label', text: 'Safe to spend today' }), h('div', { class: 'hs-v', text: money(sts.perDay) }), h('div', { class: 'hs-sub', text: sts.bills ? money(sts.bills) + ' set aside for bills' : 'per day until payday' })),
-          h('div', null, h('div', { class: 'hero-label', text: 'Next payday' }), h('div', { class: 'hs-v', text: nextPay ? money(nextPay.amount) : formatDay(sts.payday, { weekday: false }) }), h('div', { class: 'hs-sub', text: nextPay ? relativeDay(nextPay.date, t) + (nextPay.adjusted ? ', adjusted' : '') : sts.days + (sts.days === 1 ? ' day' : ' days') + ' away' })),
-        )
-      : null,
-    nextPay ? h('button', { class: 'hero-btn', type: 'button', on: { click: () => openPaydayAdjust(nextPay.item, nextPay.date) } }, icon('sliders', 18), h('span', { text: 'Adjust this payday' })) : null,
   );
   view.appendChild(hero);
+  if (sts) {
+    view.appendChild(
+      card(
+        listRow({ title: 'Safe to spend today', subtitle: sts.bills ? money(sts.bills) + ' set aside for bills' : 'Per day until payday', right: money(sts.perDay) }),
+        nextPay
+          ? listRow({ title: 'Next payday', subtitle: relativeDay(nextPay.date, t) + (nextPay.adjusted ? ', adjusted' : '') + '. Tap to adjust', right: moneySpan(nextPay.amount, 'inc'), chevron: true, onClick: () => openPaydayAdjust(nextPay.item, nextPay.date) })
+          : listRow({ title: 'Next payday', subtitle: sts.days + (sts.days === 1 ? ' day' : ' days') + ' away', right: formatDay(sts.payday, { weekday: false }) }),
+      ),
+    );
+  }
 
   if (!S.wallets.length) {
     view.appendChild(card(emptyState('wallet', 'Add a wallet to start tracking balances.', 'Add wallet', () => openWalletForm())));
@@ -212,36 +183,30 @@ export function renderHome(view) {
   if (capCards.length) view.appendChild(card(sectionTitle('Daily limits'), ...capCards));
 
   // wallets
-  const strip = h('div', { class: 'wallet-strip', attrs: { role: 'list' } });
+  const wl = card(sectionTitle('Wallets', button('Add', () => openWalletForm(), { kind: 'ghost', cls: 'btn-small' })));
   for (const w of S.wallets.filter((x) => !x.archived)) {
     const b = balances.get(w.id) || 0;
     const ci = w.kind === 'credit' ? creditInfo(w, b) : null;
-    const el = h(
-      'button',
-      { class: 'wallet-card', type: 'button', attrs: { role: 'listitem' }, on: { click: () => openWalletDetail(w.id) } },
-      h('span', { class: 'wn' }, icon(w.iconKey, 16), h('span', { text: w.name })),
-      h('span', { class: ['wb', ci ? 'neg' : ''], text: ci ? money(ci.owed) : money(b) }),
-      ci ? h('span', { class: 'label', text: ci.available !== null ? money(ci.available) + ' available' : 'owed' }) : null,
-    );
-    el.style.setProperty('--wc', w.color);
-    strip.appendChild(el);
+    wl.appendChild(listRow({ title: w.name, subtitle: ci ? (ci.available !== null ? money(ci.available) + ' available' : 'Owed') : null, right: moneySpan(ci ? ci.owed : b, ci ? 'neg' : ''), chevron: true, onClick: () => openWalletDetail(w.id) }));
   }
-  strip.appendChild(h('button', { class: 'wallet-card', type: 'button', on: { click: () => openWalletForm() } }, h('span', { class: 'wn' }, icon('plus', 16), h('span', { text: 'Add wallet' }))));
-  view.appendChild(h('section', { attrs: { 'aria-label': 'Wallets' } }, sectionTitle('Wallets'), strip));
+  view.appendChild(wl);
 
   view.appendChild(comingUp(S, balances, t));
 
   // goals
   if (S.goals.length) {
-    const rings = h('div', { class: 'rings' });
+    const gc = card(sectionTitle('Goals', button('All goals', () => navigate('plan', { sub: 'goals' }), { kind: 'ghost', cls: 'btn-small' })));
     for (const g of S.goals) {
       const saved = goalSaved(g, S.transactions);
       const pct = (saved / g.target) * 100;
-      rings.appendChild(
-        h('button', { class: 'ring', type: 'button', on: { click: () => openContribute(g) }, attrs: { 'aria-label': g.name + ', ' + Math.floor(pct) + '%. Tap to add money' } }, ring(pct, g.name + ' progress'), h('span', { class: 'rn', text: g.name }), h('span', { class: 'rs', text: money(saved) + ' / ' + money(g.target) }), g.targetDate ? h('span', { class: 'rs', text: 'by ' + formatDay(g.targetDate, { weekday: false, year: true }) }) : null),
+      gc.appendChild(
+        h('button', { class: 'goal-row', type: 'button', on: { click: () => openContribute(g) }, attrs: { 'aria-label': g.name + ', ' + Math.floor(pct) + '%. Tap to add money' } },
+          h('div', { class: 'kv' }, h('span', { text: g.name }), h('span', { text: money(saved) + ' of ' + money(g.target) })),
+          progress(pct, 'income', g.name + ' progress'),
+          g.targetDate ? h('div', { class: 'row-sub', text: 'By ' + formatDay(g.targetDate, { weekday: false, year: true }) }) : null),
       );
     }
-    view.appendChild(card(sectionTitle('Goals', button('Plan', () => navigate('plan', { sub: 'goals' }), { kind: 'ghost', cls: 'btn-small' })), rings));
+    view.appendChild(gc);
   }
 
   // today
@@ -260,22 +225,13 @@ export function renderHome(view) {
   view.appendChild(
     card(
       sectionTitle('Today'),
-      h('div', { class: 'grid2' }, h('div', { class: 'stat' }, h('span', { class: 'label', text: 'In' }), h('span', { class: 'v inc', text: money(todaySum.income) })), h('div', { class: 'stat' }, h('span', { class: 'label', text: 'Out' }), h('span', { class: 'v', text: money(todaySum.spent) }))),
+      h('div', { class: 'kv' }, h('span', { text: 'Spent' }), h('span', { text: money(todaySum.spent) })),
+      todaySum.income ? h('div', { class: 'kv' }, h('span', { text: 'Received' }), h('span', { class: 'inc', text: money(todaySum.income) })) : null,
       noteInput,
       todaySum.spent === 0 && todaySum.income === 0 ? h('p', { class: 'muted', text: 'Nothing logged today. Try: food 120' }) : null,
     ),
   );
 
-  // one dismissible tip
-  const dismissed = getSetting('dismissedTips') || [];
-  const tip = tips(S, t).find((x) => !dismissed.includes(x.id));
-  if (tip) {
-    const c = h('section', { class: 'card' }, h('div', { class: 'tip' }, badge('info', '#5B7FC7', 32), h('p', { text: tip.text }), h('button', { class: 'icon-btn', type: 'button', attrs: { 'aria-label': 'Dismiss tip' }, on: { click: guard(async () => {
-      c.remove();
-      await setSetting('dismissedTips', [...dismissed, tip.id].slice(-200));
-    }) } }, icon('x', 20))));
-    view.appendChild(c);
-  }
   void diffDays;
   return null;
 }

@@ -1,7 +1,7 @@
 // FinPlan service worker. Bump VERSION on every release so clients see "Update available".
 importScripts('./precache.js');
 
-const VERSION = '1.2.1-1';
+const VERSION = '1.3.0-1';
 const SHELL_CACHE = 'finplan-shell-' + VERSION;
 const VENDOR_CACHE = 'finplan-vendor-tesseract-7.0.0';
 const KEEP = [SHELL_CACHE, VENDOR_CACHE];

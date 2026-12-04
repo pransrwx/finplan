@@ -21,11 +21,6 @@ const TABS = [
 const state = { tab: 'home', params: {}, view: null, titleEl: null, tabButtons: new Map(), handle: null, profileBtn: null };
 let rafPending = false;
 
-function greeting() {
-  const hr = new Date().getHours();
-  return hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-}
-
 export function applyTheme(theme) {
   const root = document.documentElement;
   if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
@@ -56,7 +51,7 @@ function renderView(scrollTop = false) {
     if (on) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
-  state.titleEl.textContent = t.id === 'home' ? greeting() : t.title;
+  state.titleEl.textContent = t.title;
   const y = window.scrollY;
   clear(state.view);
   state.handle = t.render(state.view, state.params) || null;

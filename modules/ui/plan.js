@@ -26,7 +26,7 @@ function forecastCard(S, balances, t) {
     h('div', { class: 'kv' }, h('span', { text: 'Lowest point' }), h('span', { class: f.lowest.balance < 0 ? 'neg' : '', text: money(f.lowest.balance) + ' on ' + formatDay(f.lowest.date, { weekday: false }) })),
   );
   const upcoming = f.events.filter((e) => e.date >= t).slice(0, 8);
-  for (const e of upcoming) c.appendChild(listRow({ iconKey: e.kind === 'payday' ? 'briefcase' : e.kind === 'installment' ? 'card' : e.kind === 'credit' ? 'card' : 'repeat', color: e.amount > 0 ? '#0891B2' : '#7C3AED', title: e.label, subtitle: relativeDay(e.date, t), right: money(e.amount, { sign: true }) }));
+  for (const e of upcoming) c.appendChild(listRow({ iconKey: e.kind === 'payday' ? 'briefcase' : e.kind === 'installment' ? 'card' : e.kind === 'credit' ? 'card' : 'repeat', color: e.amount > 0 ? '#4E93B5' : '#7C3AED', title: e.label, subtitle: relativeDay(e.date, t), right: money(e.amount, { sign: true }) }));
   return c;
 }
 
@@ -57,7 +57,7 @@ function recurringList(box, S) {
   if (!S.recurring.length) c.appendChild(emptyState('repeat', 'No recurring items. Try: netflix 549 monthly'));
   for (const r of S.recurring) {
     const next = nextOccurrence(r, r.lastPostedDate && r.lastPostedDate >= t ? r.lastPostedDate : addDaysSafe(t, -1));
-    c.appendChild(listRow({ iconKey: r.type === 'income' ? 'briefcase' : 'repeat', color: r.type === 'income' ? '#0891B2' : '#7C3AED', title: r.name, subtitle: r.frequency + (next ? ' \u00b7 next ' + relativeDay(next, t) : ' \u00b7 ended') + (r.autoPost ? ' \u00b7 auto' : ''), right: money(r.amount), onClick: () => openRecurringForm(r), chevron: true }));
+    c.appendChild(listRow({ iconKey: r.type === 'income' ? 'briefcase' : 'repeat', color: r.type === 'income' ? '#4E93B5' : '#7C3AED', title: r.name, subtitle: r.frequency + (next ? ' \u00b7 next ' + relativeDay(next, t) : ' \u00b7 ended') + (r.autoPost ? ' \u00b7 auto' : ''), right: money(r.amount), onClick: () => openRecurringForm(r), chevron: true }));
   }
   box.appendChild(c);
 }
@@ -101,7 +101,7 @@ function goalList(box, S) {
       h(
         'div',
         { class: 'form' },
-        listRow({ iconKey: 'target', color: '#3B82F6', title: g.name, subtitle: Math.floor(pct) + '% \u00b7 ' + money(Math.max(0, g.target - saved)) + ' to go' + (g.targetDate ? ' \u00b7 by ' + formatDay(g.targetDate, { weekday: false, year: true }) : '') + (w ? ' \u00b7 in ' + w.name : ''), right: money(saved), rightSub: 'of ' + money(g.target), onClick: () => openGoalForm(g) }),
+        listRow({ iconKey: 'target', color: '#5B7FC7', title: g.name, subtitle: Math.floor(pct) + '% \u00b7 ' + money(Math.max(0, g.target - saved)) + ' to go' + (g.targetDate ? ' \u00b7 by ' + formatDay(g.targetDate, { weekday: false, year: true }) : '') + (w ? ' \u00b7 in ' + w.name : ''), right: money(saved), rightSub: 'of ' + money(g.target), onClick: () => openGoalForm(g) }),
         progress(pct, pct >= 100 ? 'green' : 'income', g.name + ' progress'),
         button('Add money', () => openContribute(g), { cls: 'btn-small', iconName: 'plus' }),
       ),
@@ -122,7 +122,7 @@ function debtList(box, S) {
     const total = list.reduce((n, d) => n + debtRemaining(d, S.transactions), 0);
     c.appendChild(h('div', { class: 'kv' }, h('span', { class: 'label', text: title }), h('span', { text: money(total) })));
     for (const d of list) {
-      c.appendChild(h('div', { class: 'form' }, listRow({ iconKey: 'users', color: d.direction === 'owes_me' ? '#0891B2' : '#DC2626', title: d.person, subtitle: (d.dueDate ? 'due ' + formatDay(d.dueDate, { weekday: false }) : 'no due date') + (d.note ? ' \u00b7 ' + d.note : ''), right: money(debtRemaining(d, S.transactions)), rightSub: 'of ' + money(d.amount), onClick: () => openDebtForm(d) }), button(d.direction === 'owes_me' ? 'Record payment received' : 'Record payment', () => openDebtPayment(d), { cls: 'btn-small' })));
+      c.appendChild(h('div', { class: 'form' }, listRow({ iconKey: 'users', color: d.direction === 'owes_me' ? '#4E93B5' : '#DC2626', title: d.person, subtitle: (d.dueDate ? 'due ' + formatDay(d.dueDate, { weekday: false }) : 'no due date') + (d.note ? ' \u00b7 ' + d.note : ''), right: money(debtRemaining(d, S.transactions)), rightSub: 'of ' + money(d.amount), onClick: () => openDebtForm(d) }), button(d.direction === 'owes_me' ? 'Record payment received' : 'Record payment', () => openDebtPayment(d), { cls: 'btn-small' })));
     }
   };
   group('Owed to you', owesMe);

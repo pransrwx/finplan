@@ -317,7 +317,7 @@ function csvFlow(text, filename, page) {
       const extra = [];
       for (const [n, v] of Object.entries(resolutions.wallets)) {
         if (v !== '__create') continue;
-        const w = { id: uuid(), profileId: S.profileId, createdAt: now, updatedAt: now, deleted: false, name: n, kind: 'bank', template: 'Custom', startingBalance: 0, startingDate: '2000-01-01', creditLimit: null, statementDay: null, dueDay: null, aliases: [n.toLowerCase()], color: '#3B82F6', iconKey: 'wallet', order: S.wallets.length + extra.length, archived: false };
+        const w = { id: uuid(), profileId: S.profileId, createdAt: now, updatedAt: now, deleted: false, name: n, kind: 'bank', template: 'Custom', startingBalance: 0, startingDate: '2000-01-01', creditLimit: null, statementDay: null, dueDay: null, aliases: [n.toLowerCase()], color: '#5B7FC7', iconKey: 'wallet', order: S.wallets.length + extra.length, archived: false };
         newWallets[n] = w.id;
         extra.push({ store: 'wallets', rec: w });
       }

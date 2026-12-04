@@ -111,14 +111,14 @@ function comingUp(S, balances, t) {
     const sub = (overdue ? 'Overdue \u00b7 ' : '') + relativeDay(it.date, t) + (it.adjusted ? ' \u00b7 adjusted' : '');
     let actions = null;
     let iconKey = 'calendar';
-    let color = '#3B82F6';
+    let color = '#5B7FC7';
     let title = '';
     let amtCls = '';
     if (it.kind === 'recurring') {
       const r = it.item;
       title = r.name;
       iconKey = r.type === 'income' ? 'briefcase' : 'repeat';
-      color = r.type === 'income' ? '#0891B2' : '#7C3AED';
+      color = r.type === 'income' ? '#4E93B5' : '#7C3AED';
       amtCls = r.type === 'income' ? 'inc' : '';
       actions = h(
         'div',
@@ -270,7 +270,7 @@ export function renderHome(view) {
   const dismissed = getSetting('dismissedTips') || [];
   const tip = tips(S, t).find((x) => !dismissed.includes(x.id));
   if (tip) {
-    const c = h('section', { class: 'card' }, h('div', { class: 'tip' }, badge('sparkle', '#3B82F6', 32), h('p', { text: tip.text }), h('button', { class: 'icon-btn', type: 'button', attrs: { 'aria-label': 'Dismiss tip' }, on: { click: guard(async () => {
+    const c = h('section', { class: 'card' }, h('div', { class: 'tip' }, badge('sparkle', '#5B7FC7', 32), h('p', { text: tip.text }), h('button', { class: 'icon-btn', type: 'button', attrs: { 'aria-label': 'Dismiss tip' }, on: { click: guard(async () => {
       c.remove();
       await setSetting('dismissedTips', [...dismissed, tip.id].slice(-200));
     }) } }, icon('x', 20))));

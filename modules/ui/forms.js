@@ -12,7 +12,7 @@ import { uuid } from '../crypto.js';
 import { guard, friendlyMessage, logError } from '../errors.js';
 import { isSymbol, isPriceId } from '../validate.js';
 
-export const PALETTE = ['#3B82F6', '#16A34A', '#0891B2', '#1E3A8A', '#7C3AED', '#DB2777', '#DC2626', '#EA580C', '#D97706', '#0891B2', '#4F46E5', '#78716C'];
+export const PALETTE = ['#5B7FC7', '#16A34A', '#4E93B5', '#1E3A8A', '#7C3AED', '#DB2777', '#DC2626', '#EA580C', '#D97706', '#4E93B5', '#4F46E5', '#78716C'];
 
 // ---------- pickers ----------
 export function pickCategory({ type = 'expense', selected = null, title = 'Category' } = {}) {
@@ -383,7 +383,7 @@ export function openWalletForm(w = null) {
   const due = textInput({ value: w && w.dueDay ? String(w.dueDay) : '', maxlength: 2, inputmode: 'numeric' });
   const aliases = textInput({ value: w ? (w.aliases || []).join(', ') : '', maxlength: 200, placeholder: 'e.g. gc, g-cash' });
   const archived = toggle('Archived (hidden from lists)', w ? w.archived : false);
-  let color = w ? w.color : '#3B82F6';
+  let color = w ? w.color : '#5B7FC7';
   let iconKey = w ? w.iconKey : 'wallet';
   const err = errorLine();
   const creditBox = h('div', { class: 'form' }, field('Credit limit', limit), h('div', { class: 'form-row' }, field('Statement day', stmt), field('Due day', due)));
@@ -483,7 +483,7 @@ export function openCategoryForm(c = null, { type = 'expense', parentId = null }
   const budget = amountInput(c && c.monthlyBudget);
   const cap = amountInput(c && c.dailyCap);
   const rollover = toggle('Roll over unused budget to next month', c ? c.rollover : false);
-  let color = c ? c.color : '#3B82F6';
+  let color = c ? c.color : '#5B7FC7';
   let iconKey = c ? c.iconKey : 'box';
   const err = errorLine();
   const doSave = async () => {

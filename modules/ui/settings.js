@@ -17,7 +17,7 @@ import { formatDay, dayKey } from '../dates.js';
 
 export function openSettings() {
   openPage('Settings', (body) => {
-    const row = (iconKey, title, subtitle, fn) => listRow({ iconKey, color: '#3B82F6', title, subtitle, onClick: fn, chevron: true });
+    const row = (iconKey, title, subtitle, fn) => listRow({ iconKey, color: '#5B7FC7', title, subtitle, onClick: fn, chevron: true });
     body.appendChild(card(row('users', 'Profiles', app.profiles.length + ' profile' + (app.profiles.length === 1 ? '' : 's'), openProfiles), row('wallet', 'Wallets', app.S.wallets.length + ' wallets', openWallets), row('pie-chart', 'Categories', 'Budgets, daily caps, keywords', openCategories), row('repeat', 'Recurring', 'Salary, bills, subscriptions', openRecurring)));
     body.appendChild(card(row('shield', 'Backup & Restore', 'Automatic backups on this iPhone', openBackups), row('download', 'Import & Export', 'Backup files, CSV, Notion', openImportExport), row('receipt', 'Statements', 'Income and expense statement, CSV, PDF', openStatements)));
     body.appendChild(card(row('trending-up', 'Investments', getSetting('cryptoPrices') ? 'Crypto prices on' : 'Crypto prices off', openInvestments), row('lock', 'Privacy screen', pinEnabled() ? 'PIN on' : 'Off', openPrivacy), row('sun', 'Appearance and preferences', themeLabel(), openPreferences)));
@@ -37,7 +37,7 @@ export function openProfiles() {
       c.appendChild(
         listRow({
           iconKey: 'users',
-          color: '#3B82F6',
+          color: '#5B7FC7',
           title: p.name,
           subtitle: p.id === app.S.profileId ? 'Active' : 'Tap to switch',
           onClick: guard(async () => {
@@ -130,7 +130,7 @@ function openRecurring() {
     const S = app.S;
     const c = card();
     if (!S.recurring.length) c.appendChild(emptyState('repeat', 'No recurring items.'));
-    for (const r of S.recurring) c.appendChild(listRow({ iconKey: r.type === 'income' ? 'briefcase' : 'repeat', color: r.type === 'income' ? '#0891B2' : '#7C3AED', title: r.name, subtitle: r.frequency + (r.days.length ? ' on ' + r.days.join(', ') : '') + (r.autoPost ? ' \u00b7 posts automatically' : ' \u00b7 asks to confirm'), right: money(r.amount), onClick: () => openRecurringForm(r), chevron: true }));
+    for (const r of S.recurring) c.appendChild(listRow({ iconKey: r.type === 'income' ? 'briefcase' : 'repeat', color: r.type === 'income' ? '#4E93B5' : '#7C3AED', title: r.name, subtitle: r.frequency + (r.days.length ? ' on ' + r.days.join(', ') : '') + (r.autoPost ? ' \u00b7 posts automatically' : ' \u00b7 asks to confirm'), right: money(r.amount), onClick: () => openRecurringForm(r), chevron: true }));
     body.appendChild(c);
     body.appendChild(button('Add recurring', () => openRecurringForm(), { kind: 'primary', iconName: 'plus' }));
     body.appendChild(h('p', { class: 'muted', text: 'Recurring items are posted or offered for confirmation when you open FinPlan. Nothing runs in the background.' }));

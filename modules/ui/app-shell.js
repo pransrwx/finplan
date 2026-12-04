@@ -92,7 +92,7 @@ function profileSwitcher() {
         app.profiles.map((p) =>
           listRow({
             iconKey: 'users',
-            color: '#3B82F6',
+            color: '#5B7FC7',
             title: p.name,
             right: p.id === app.S.profileId ? icon('check', 20) : null,
             onClick: async () => {

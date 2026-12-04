@@ -138,7 +138,7 @@ export function txRow(t, { balance = null } = {}) {
     sign = '+';
   } else if (t.type === 'transfer') {
     iconKey = t.goalId ? 'target' : 'repeat';
-    color = '#0F766E';
+    color = '#3B82F6';
     sub = (w ? w.name : '?') + ' to ' + (tw ? tw.name : t.goalId ? 'goal' : '?');
     sign = '';
   } else if (t.type === 'adjustment') {

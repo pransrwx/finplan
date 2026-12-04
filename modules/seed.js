@@ -57,7 +57,7 @@ export const SEED_CATEGORIES = [
 ];
 
 export const SEED_INCOME_CATEGORIES = [
-  { name: 'Salary', iconKey: 'briefcase', color: '#2563EB', keywords: ['salary', 'sahod', 'payroll'] },
+  { name: 'Salary', iconKey: 'briefcase', color: '#0891B2', keywords: ['salary', 'sahod', 'payroll'] },
   { name: '13th month', iconKey: 'gift', color: '#1D4ED8', keywords: ['13th month', 'bonus'] },
   { name: 'Refund', iconKey: 'undo', color: '#0369A1', keywords: ['refund'] },
   { name: 'Other income', iconKey: 'more', color: '#1E40AF', keywords: [], other: true },

@@ -21,15 +21,18 @@ const TABS = [
 const state = { tab: 'home', params: {}, view: null, titleEl: null, tabButtons: new Map(), handle: null, profileBtn: null };
 let rafPending = false;
 
+function greeting() {
+  const hr = new Date().getHours();
+  return hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+}
+
 export function applyTheme(theme) {
   const root = document.documentElement;
   if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
   else delete root.dataset.theme;
   const dark = theme === 'dark' || (theme !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   for (const m of document.querySelectorAll('meta[name="theme-color"]')) {
-    if (theme === 'light' || theme === 'dark') {
-      m.setAttribute('content', dark ? '#0C0A09' : '#FAFAF9');
-    }
+    m.setAttribute('content', dark ? '#07111F' : '#F3F6FB');
   }
 }
 
@@ -53,7 +56,7 @@ function renderView(scrollTop = false) {
     if (on) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
-  state.titleEl.textContent = t.id === 'home' ? (profile() || {}).name || 'FinPlan' : t.title;
+  state.titleEl.textContent = t.id === 'home' ? greeting() : t.title;
   const y = window.scrollY;
   clear(state.view);
   state.handle = t.render(state.view, state.params) || null;
@@ -89,7 +92,7 @@ function profileSwitcher() {
         app.profiles.map((p) =>
           listRow({
             iconKey: 'users',
-            color: '#0F766E',
+            color: '#3B82F6',
             title: p.name,
             right: p.id === app.S.profileId ? icon('check', 20) : null,
             onClick: async () => {

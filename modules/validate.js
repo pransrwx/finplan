@@ -170,6 +170,32 @@ function uuidArr(maxItems) {
     return Array.from(new Set(v));
   };
 }
+const ADJ_KINDS = ['absent', 'regular_holiday', 'special_holiday', 'other_add', 'other_deduct'];
+function adjustmentsField(v, f) {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.length > 24) fail(f + ': invalid list');
+  const out = [];
+  const seen = new Set();
+  for (const [i, a] of v.entries()) {
+    const g = f + '[' + i + ']';
+    if (!a || typeof a !== 'object' || Array.isArray(a)) fail(g + ': invalid');
+    const date = T.day(a.date, g + '.date');
+    if (seen.has(date)) fail(g + ': duplicate date');
+    seen.add(date);
+    const amount = T.amount0(a.amount, g + '.amount');
+    const note = str(160)(a.note, g + '.note');
+    const lines = [];
+    if (a.lines !== undefined && a.lines !== null) {
+      if (!Array.isArray(a.lines) || a.lines.length > 6) fail(g + '.lines: invalid list');
+      for (const l of a.lines) {
+        if (!l || typeof l !== 'object' || Array.isArray(l)) fail(g + '.lines: invalid item');
+        lines.push({ kind: oneOf(ADJ_KINDS)(l.kind, g + '.kind'), halfDays: int(0, 124, { def: 0 })(l.halfDays, g + '.halfDays'), amount: T.amount0(l.amount, g + '.lineAmount') });
+      }
+    }
+    out.push({ date, amount, note, lines });
+  }
+  return out.sort((x, y) => (x.date < y.date ? -1 : 1));
+}
 function ocrField(v, f) {
   if (v === undefined || v === null) return null;
   if (typeof v !== 'object' || Array.isArray(v)) fail(f + ': invalid');
@@ -253,6 +279,8 @@ export const SCHEMAS = {
     autoPost: T.bool,
     reminderDaysBefore: int(0, 30, { def: 0 }),
     lastPostedDate: T.dayNull,
+    dailyRate: T.amountNull,
+    adjustments: adjustmentsField,
   },
   installments: {
     ...COMMON,

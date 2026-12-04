@@ -109,7 +109,7 @@ async function startApp() {
 }
 
 async function main() {
-  applyTheme('system');
+  applyTheme('dark');
   if (!hasSubtle() || typeof indexedDB === 'undefined') return renderUnsupported();
   if (!isStandalone()) return renderInstallGuide();
   registerServiceWorker();
@@ -120,7 +120,7 @@ async function main() {
     logError('init', e);
     return renderFatal('Storage could not be opened. Close FinPlan completely and open it again. If this keeps happening, check that the iPhone is not out of storage.');
   }
-  applyTheme(getSetting('theme', 'system'));
+  applyTheme(getSetting('theme', 'dark'));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       // iOS may close IndexedDB connections while backgrounded

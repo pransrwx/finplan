@@ -1,5 +1,6 @@
 // Application data layer: in-memory state for the active profile + validated writes.
 import { DB } from './db.js';
+import { findAdjustment, occurrenceAmount, pruneAdjustments } from './payroll.js';
 import { DATA_STORES, validateRecord, ValidationError } from './validate.js';
 import { uuid } from './crypto.js';
 import { today, addDays, occurrences } from './dates.js';
@@ -265,16 +266,17 @@ export function parserContext() {
 
 // ---------- recurring ----------
 function txFromRecurring(r, date) {
+  const adj = findAdjustment(r, date);
   return {
     type: r.type,
-    amount: r.amount,
+    amount: adj ? adj.amount : r.amount,
     date,
     time: null,
     name: r.name,
     walletId: r.walletId,
     toWalletId: r.type === 'transfer' ? r.toWalletId : null,
     categoryId: r.type === 'transfer' ? null : r.categoryId,
-    note: '',
+    note: adj && adj.note ? 'Adjusted: ' + adj.note : '',
     attachmentIds: [],
     recurringId: r.id,
   };
@@ -289,23 +291,28 @@ export async function postAutoRecurring() {
     const from = r.lastPostedDate ? addDays(r.lastPostedDate, 1) : r.startDate;
     const occ = occurrences(r, from, t).slice(-366);
     if (!occ.length) continue;
-    for (const d of occ) items.push({ store: 'transactions', rec: txFromRecurring(r, d) });
-    items.push({ store: 'recurring', rec: { ...r, lastPostedDate: occ[occ.length - 1] } });
+    for (const d of occ) if (occurrenceAmount(r, d) > 0) items.push({ store: 'transactions', rec: txFromRecurring(r, d) });
+    const last = occ[occ.length - 1];
+    items.push({ store: 'recurring', rec: { ...r, lastPostedDate: last, adjustments: pruneAdjustments(r, last) } });
   }
   if (items.length) await saveMany(items);
   return items.length;
 }
 
 export async function confirmRecurring(r, date) {
+  if (occurrenceAmount(r, date) <= 0) {
+    await skipRecurring(r, date);
+    return null;
+  }
   const [tx] = await saveMany([
     { store: 'transactions', rec: txFromRecurring(r, date) },
-    { store: 'recurring', rec: { ...r, lastPostedDate: date > (r.lastPostedDate || '') ? date : r.lastPostedDate } },
+    { store: 'recurring', rec: { ...r, lastPostedDate: date > (r.lastPostedDate || '') ? date : r.lastPostedDate, adjustments: pruneAdjustments(r, date > (r.lastPostedDate || '') ? date : r.lastPostedDate) } },
   ]);
   return tx;
 }
 
 export async function skipRecurring(r, date) {
-  return save('recurring', { ...r, lastPostedDate: date });
+  return save('recurring', { ...r, lastPostedDate: date, adjustments: pruneAdjustments(r, date) });
 }
 
 export async function payInstallment(inst, date = today()) {

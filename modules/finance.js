@@ -1,5 +1,6 @@
 // Pure finance computations over in-memory data. All amounts in centavos.
 import { addDays, diffDays, startOfMonth, endOfMonth, addMonths, occurrences, splitKey, fromParts, daysInMonth, monthKey } from './dates.js';
+import { occurrenceAmount, findAdjustment } from './payroll.js';
 import { holdingValueCentavos } from './money.js';
 
 export const SPENDABLE_KINDS = ['bank', 'ewallet', 'cash'];
@@ -219,7 +220,7 @@ export function pendingRecurring(S, to) {
   for (const r of S.recurring) {
     if (r.deleted) continue;
     const from = r.lastPostedDate ? addDays(r.lastPostedDate, 1) : r.startDate;
-    for (const d of occurrences(r, from, to)) out.push({ kind: 'recurring', item: r, date: d, amount: r.amount });
+    for (const d of occurrences(r, from, to)) out.push({ kind: 'recurring', item: r, date: d, amount: occurrenceAmount(r, d), adjusted: !!findAdjustment(r, d) });
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : 1));
 }

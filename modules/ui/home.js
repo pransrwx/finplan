@@ -1,5 +1,6 @@
 // Home screen.
 import { h, card, sectionTitle, button, progress, moneySpan, money, listRow, toast, emptyState, shareOrDownload, badge } from './dom.js';
+import { openPaydayAdjust } from './payday.js';
 import { icon } from '../icons.js';
 import { app, confirmRecurring, skipRecurring, payInstallment, getSetting, setSetting, save, softDelete } from '../data.js';
 import { today, addDays, relativeDay, startOfMonth, formatDay, diffDays } from '../dates.js';
@@ -11,7 +12,6 @@ import { guard } from '../errors.js';
 import { openWalletForm, openContribute, openDebtPayment } from './forms.js';
 import { openWalletDetail } from './history.js';
 import { openBackups } from './backup-ui.js';
-import { openImportExport } from './importexport-ui.js';
 import { navigate } from './app-shell.js';
 
 let preparedFile = null;
@@ -60,27 +60,15 @@ function healthChip(container) {
   })();
 }
 
-function persistenceCard(container) {
-  const slot = h('div');
-  container.appendChild(slot);
-  (async () => {
-    const st = storageCache || (await storageStatus());
-    if (st.persisted === false || (st.persisted === null && !st.supported)) {
-      slot.appendChild(
-        h('section', { class: 'card card-warn' }, h('div', { class: 'tip' }, icon('alert', 24), h('p', { text: 'Storage is not marked persistent, so iOS could clear FinPlan data if the iPhone runs low on space. Keep a backup file in Files.' })), button('Export backup now', () => openImportExport(), { kind: 'primary', iconName: 'download' })),
-      );
-    }
-  })();
-}
-
 function weeklyBackupCard(container) {
-  if (!weeklyFileDue({ lastFileExportAt: getSetting('lastFileExportAt') })) return;
-  const btn = button('Preparing file', null, { kind: 'primary', iconName: 'download', disabled: true });
-  const c = h('section', { class: 'card' }, h('div', { class: 'tip' }, icon('shield', 24), h('p', { text: 'Your weekly backup file is ready \u2014 Save' })), btn);
+  if (!getSetting('lastFileExportAt')) return false;
+  if (!weeklyFileDue({ lastFileExportAt: getSetting('lastFileExportAt') })) return false;
+  const btn = button('Preparing', null, { cls: 'btn-small', iconName: 'download', disabled: true });
+  const c = h('section', { class: 'notice info' }, icon('shield', 22), h('p', { text: 'A week since your last backup file. Save a new one to Files.' }), btn);
   container.appendChild(c);
   const ready = () => {
     btn.disabled = false;
-    btn.lastChild.textContent = 'Save backup file';
+    btn.lastChild.textContent = 'Save';
   };
   // Prepare the File in advance so the tap can call navigator.share synchronously inside the gesture.
   if (preparedFile && Date.now() - preparedAt < 60000) ready();
@@ -120,17 +108,17 @@ function comingUp(S, balances, t) {
   }
   for (const it of items.slice(0, 12)) {
     const overdue = it.date < t;
-    const sub = (overdue ? 'Overdue \u00b7 ' : '') + relativeDay(it.date, t);
+    const sub = (overdue ? 'Overdue \u00b7 ' : '') + relativeDay(it.date, t) + (it.adjusted ? ' \u00b7 adjusted' : '');
     let actions = null;
     let iconKey = 'calendar';
-    let color = '#0F766E';
+    let color = '#3B82F6';
     let title = '';
     let amtCls = '';
     if (it.kind === 'recurring') {
       const r = it.item;
       title = r.name;
       iconKey = r.type === 'income' ? 'briefcase' : 'repeat';
-      color = r.type === 'income' ? '#2563EB' : '#7C3AED';
+      color = r.type === 'income' ? '#0891B2' : '#7C3AED';
       amtCls = r.type === 'income' ? 'inc' : '';
       actions = h(
         'div',
@@ -139,9 +127,14 @@ function comingUp(S, balances, t) {
           await skipRecurring(r, it.date);
           toast('Skipped ' + r.name);
         }), { cls: 'btn-small' }),
+        r.type === 'income' ? button('Adjust', () => openPaydayAdjust(r, it.date), { cls: 'btn-small', iconName: 'sliders' }) : null,
         button('Confirm', guard(async () => {
           const tx = await confirmRecurring(r, it.date);
-          toast(r.name + ' ' + money(r.amount) + ' recorded', { action: { label: 'Undo', icon: 'undo', fn: guard(async () => {
+          if (!tx) {
+            toast(r.name + ' marked as no pay this time');
+            return;
+          }
+          toast(r.name + ' ' + money(tx.amount) + ' recorded', { action: { label: 'Undo', icon: 'undo', fn: guard(async () => {
             await softDelete('transactions', tx.id);
             await save('recurring', { ...app.S.recurring.find((x) => x.id === r.id), lastPostedDate: r.lastPostedDate });
           }) } });
@@ -179,25 +172,35 @@ export function renderHome(view) {
   const top = h('div', { class: 'toolbar' });
   healthChip(top);
   view.appendChild(top);
-  persistenceCard(view);
   weeklyBackupCard(view);
 
-  // hero
-  view.appendChild(
-    card(
-      h('div', { class: 'label', text: 'Net worth' }),
-      h('div', { class: 'hero', text: money(nw) }),
-      h('div', { class: month.net >= 0 ? 'pos' : 'neg' }, h('span', { class: 'num', text: money(month.net, { sign: true }) }), h('span', { class: 'muted', text: ' this month' })),
-    ),
+  // hero: net worth, safe to spend, next payday
+  const sts = S.wallets.length ? safeToSpend(S, balances, t) : null;
+  const nextPay = S.wallets.length ? pendingRecurring(S, addDays(t, 62)).find((p) => p.item.type === 'income' && p.date >= t) : null;
+  const hero = h(
+    'section',
+    { class: 'hero-card', attrs: { 'aria-label': 'Summary' } },
+    h('div', { class: 'hero-label', text: 'Net worth' }),
+    h('div', { class: 'hero', text: money(nw) }),
+    h('div', { class: 'hero-delta' }, h('span', { class: ['num', month.net >= 0 ? 'up' : 'down'], text: money(month.net, { sign: true }) }), h('span', { text: ' this month' })),
+    sts
+      ? h(
+          'div',
+          { class: 'hero-split' },
+          h('div', null, h('div', { class: 'hero-label', text: 'Safe to spend today' }), h('div', { class: 'hs-v', text: money(sts.perDay) }), h('div', { class: 'hs-sub', text: sts.bills ? money(sts.bills) + ' set aside for bills' : 'per day until payday' })),
+          h('div', null, h('div', { class: 'hero-label', text: 'Next payday' }), h('div', { class: 'hs-v', text: nextPay ? money(nextPay.amount) : formatDay(sts.payday, { weekday: false }) }), h('div', { class: 'hs-sub', text: nextPay ? relativeDay(nextPay.date, t) + (nextPay.adjusted ? ', adjusted' : '') : sts.days + (sts.days === 1 ? ' day' : ' days') + ' away' })),
+        )
+      : null,
+    nextPay ? h('button', { class: 'hero-btn', type: 'button', on: { click: () => openPaydayAdjust(nextPay.item, nextPay.date) } }, icon('sliders', 18), h('span', { text: 'Adjust this payday' })) : null,
   );
+  view.appendChild(hero);
 
   if (!S.wallets.length) {
     view.appendChild(card(emptyState('wallet', 'Add a wallet to start tracking balances.', 'Add wallet', () => openWalletForm())));
     return null;
   }
 
-  // safe to spend + daily caps
-  const sts = safeToSpend(S, balances, t);
+  // daily caps
   const capCards = [];
   for (const c of S.categories.filter((x) => !x.parentId && x.type === 'expense' && x.dailyCap > 0)) {
     const spent = spentInRoot(S, c.id, t, t);
@@ -206,14 +209,7 @@ export function renderHome(view) {
       h('div', { class: 'form' }, h('div', { class: 'kv' }, h('span', { text: c.name + ' today' }), h('span', { text: money(spent) + ' / ' + money(c.dailyCap) })), progress(pct, pct > 100 ? 'red' : pct >= 80 ? 'amber' : 'green', c.name + ' today')),
     );
   }
-  view.appendChild(
-    card(
-      h('div', { class: 'label', text: 'Safe to spend today' }),
-      h('div', { class: 'big', text: money(sts.perDay) }),
-      h('div', { class: 'muted', text: sts.days + (sts.days === 1 ? ' day' : ' days') + ' to payday (' + formatDay(sts.payday, { weekday: false }) + ')' + (sts.bills ? ' \u00b7 ' + money(sts.bills) + ' bills set aside' : '') }),
-      ...capCards,
-    ),
-  );
+  if (capCards.length) view.appendChild(card(sectionTitle('Daily limits'), ...capCards));
 
   // wallets
   const strip = h('div', { class: 'wallet-strip', attrs: { role: 'list' } });
@@ -274,7 +270,7 @@ export function renderHome(view) {
   const dismissed = getSetting('dismissedTips') || [];
   const tip = tips(S, t).find((x) => !dismissed.includes(x.id));
   if (tip) {
-    const c = h('section', { class: 'card' }, h('div', { class: 'tip' }, badge('sparkle', '#0F766E', 32), h('p', { text: tip.text }), h('button', { class: 'icon-btn', type: 'button', attrs: { 'aria-label': 'Dismiss tip' }, on: { click: guard(async () => {
+    const c = h('section', { class: 'card' }, h('div', { class: 'tip' }, badge('sparkle', '#3B82F6', 32), h('p', { text: tip.text }), h('button', { class: 'icon-btn', type: 'button', attrs: { 'aria-label': 'Dismiss tip' }, on: { click: guard(async () => {
       c.remove();
       await setSetting('dismissedTips', [...dismissed, tip.id].slice(-200));
     }) } }, icon('x', 20))));

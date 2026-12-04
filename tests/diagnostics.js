@@ -11,6 +11,9 @@ import { encryptBackup, decryptBackup, DecryptError, sha256Hex } from '../module
 import { extractReceipt } from '../modules/receipt.js';
 import { answerQuestion } from '../modules/ask.js';
 import { uuid } from '../modules/crypto.js';
+import { defaultDailyRate, computeAdjusted, occurrenceAmount, withAdjustment, pruneAdjustments } from '../modules/payroll.js';
+import { validateRecord } from '../modules/validate.js';
+import { pendingRecurring as pendingRec } from '../modules/finance.js';
 
 // App files to scan come from the service worker precache list, plus the worker itself.
 export async function appFiles(env) {
@@ -67,6 +70,44 @@ class Suite {
   equal(label, actual, expected) {
     this.check(label, eq(actual, expected), 'expected ' + JSON.stringify(expected) + ', got ' + JSON.stringify(actual));
   }
+}
+
+// ---------- payday adjustments ----------
+function paydaySuite() {
+  const s = new Suite('Payday adjustments');
+  const f = fixture();
+  const r = f.S.recurring[0];
+  const semi = { ...r, amount: 1369000, frequency: 'semimonthly' };
+  s.equal('daily rate semimonthly 13,690', defaultDailyRate(semi), Math.round((1369000 * 24) / 261));
+  s.equal('daily rate monthly 30,000', defaultDailyRate({ amount: 3000000, frequency: 'monthly' }), Math.round((3000000 * 12) / 261));
+  const rate = 100000;
+  s.equal('no changes keeps amount', computeAdjusted(1369000, rate).amount, 1369000);
+  s.equal('2 days absent', computeAdjusted(1369000, rate, { absent: 4 }).amount, 1169000);
+  s.equal('half day absent', computeAdjusted(1369000, rate, { absent: 1 }).amount, 1319000);
+  s.equal('1 regular holiday doubles a day', computeAdjusted(1369000, rate, { regular_holiday: 2 }).amount, 1469000);
+  s.equal('1 special holiday +30%', computeAdjusted(1369000, rate, { special_holiday: 2 }).amount, 1399000);
+  s.equal('other add and deduct', computeAdjusted(1369000, rate, {}, { add: 50000, deduct: 20000 }).amount, 1399000);
+  s.equal('never below zero', computeAdjusted(100000, rate, { absent: 20 }).amount, 0);
+  s.equal('note text', computeAdjusted(1369000, rate, { absent: 2, special_holiday: 3 }).note, '1 day absent, 1.5 days special holiday');
+  const adj = computeAdjusted(semi.amount, rate, { absent: 2 });
+  const r2 = { ...semi, lastPostedDate: '2026-11-20', adjustments: withAdjustment(semi, '2026-12-05', adj) };
+  s.equal('occurrence uses adjusted amount', occurrenceAmount(r2, '2026-12-05'), 1269000);
+  s.equal('other occurrences unchanged', occurrenceAmount(r2, '2026-12-20'), 1369000);
+  const S2 = { ...f.S, recurring: [r2] };
+  const pend = pendingRec(S2, '2026-12-20');
+  s.equal('pending list carries adjusted amount', pend.map((p) => p.amount), [1269000, 1369000]);
+  s.check('pending marks adjusted', pend[0].adjusted === true && pend[1].adjusted === false);
+  s.equal('remove adjustment', withAdjustment(r2, '2026-12-05', null).length, 0);
+  s.equal('prune after posting', pruneAdjustments(r2, '2026-12-05').length, 0);
+  const v = validateRecord('recurring', r2);
+  s.check('valid adjustments pass schema', v.ok && v.value.adjustments.length === 1, v.error);
+  const bad = (a) => validateRecord('recurring', { ...r2, adjustments: a }).ok === false;
+  s.check('rejects negative amount', bad([{ date: '2026-12-05', amount: -1, note: '', lines: [] }]));
+  s.check('rejects bad date', bad([{ date: '2026-13-05', amount: 1, note: '', lines: [] }]));
+  s.check('rejects duplicate dates', bad([{ date: '2026-12-05', amount: 1 }, { date: '2026-12-05', amount: 2 }]));
+  s.check('rejects unknown line kind', bad([{ date: '2026-12-05', amount: 1, lines: [{ kind: 'bonus', halfDays: 0, amount: 1 }] }]));
+  s.check('rejects too many', bad(Array.from({ length: 25 }, (_, i) => ({ date: addDays('2027-01-01', i), amount: 1 }))));
+  return s;
 }
 
 // ---------- parser ----------
@@ -475,7 +516,7 @@ async function roundTripSuite(env) {
 
 export async function runAll(env) {
   const suites = [];
-  const runners = [parserSuite, moneySuite, dateSuite, csvSuite, maliciousSuite, receiptSuite, askSuite, emojiSuite, cspSuite, roundTripSuite];
+  const runners = [parserSuite, moneySuite, paydaySuite, dateSuite, csvSuite, maliciousSuite, receiptSuite, askSuite, emojiSuite, cspSuite, roundTripSuite];
   for (const r of runners) {
     try {
       suites.push(await r(env));

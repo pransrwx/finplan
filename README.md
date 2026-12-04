@@ -58,6 +58,26 @@ Then use the Quick Entry bar above the tab bar. Examples:
 
 Every save shows a toast with Undo.
 
+### Adjusting a payday
+
+Your salary is a recurring income with a usual amount. When one payday is different, adjust only that payday:
+
+- On Home, tap "Adjust this payday" in the summary card, or tap Adjust next to the salary in Coming up.
+- Or open Plan, Recurring, tap your salary, and pick any of the next four paydays under "Upcoming paydays".
+
+The adjust sheet works from a daily rate (estimated as usual pay x pays per year / 261 working days; you can change it) and lets you add:
+
+- days absent (minus 1 daily rate per day, half days allowed)
+- regular holidays worked (double pay, plus 1 daily rate per day)
+- special non-working holidays worked (plus 30% of a daily rate per day)
+- any other addition (bonus, overtime) or deduction (loan, cash advance)
+
+The new amount shows on Home, in the forecast and in "Coming up", and is what gets recorded when the payday is confirmed or posted. If a payday comes to zero, confirming it records nothing. "Use the usual amount" removes the adjustment.
+
+### Theme
+
+FinPlan uses a dark blue theme by default. Settings, Appearance and preferences offers Dark blue, Light, or Automatic (follows the iPhone).
+
 ## 4. Your backup routine
 
 FinPlan backs up automatically inside the app:
@@ -187,6 +207,7 @@ These points were not fully defined in the spec, so FinPlan makes a choice. Each
 - The weekly backup file reminder saves an unencrypted `.json` by default because it opens with no password. The encrypted `.finplan` option sits next to it.
 - An "Investments" wallet template was added. Its balance equals the value of its holdings.
 - Receipt photos are not included in automatic backups, to keep them small. Full exports include them.
+- Payday adjustments use common Philippine payroll rules as defaults (261 working days a year, double pay on regular holidays, plus 30% on special non-working days). Your employer's rules may differ, so the daily rate is editable and you can always use "Other addition" or "Other deduction".
 
 ## 11. Project layout
 

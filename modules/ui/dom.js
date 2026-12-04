@@ -89,7 +89,7 @@ let toastRegion = null;
 export function toast(message, { action = null, timeout = 5000, kind = 'info' } = {}) {
   if (!toastRegion) toastRegion = document.getElementById('toasts');
   if (!toastRegion) return;
-  while (toastRegion.children.length >= 2) toastRegion.removeChild(toastRegion.firstChild);
+  while (toastRegion.children.length >= 1) toastRegion.removeChild(toastRegion.firstChild);
   const el = h('div', { class: ['toast', 'toast-' + kind], attrs: { role: kind === 'error' ? 'alert' : 'status' } }, h('span', { class: 'toast-text', text: message }));
   let timer = null;
   const close = () => {

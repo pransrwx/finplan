@@ -1,5 +1,6 @@
 // Pickers and edit forms.
 import { h, sheet, field, textInput, textarea, select, toggle, segmented, button, listRow, badge, toast, confirmSheet, promptSheet, clear, money } from './dom.js';
+import { paydayList } from './payday.js';
 import { icon, ICON_KEYS } from '../icons.js';
 import { app, save, saveMany, softDelete, undelete, learn, setLastWallet } from '../data.js';
 import { parseAmount, centavosToInput, isDecimalString } from '../money.js';
@@ -11,7 +12,7 @@ import { uuid } from '../crypto.js';
 import { guard, friendlyMessage, logError } from '../errors.js';
 import { isSymbol, isPriceId } from '../validate.js';
 
-export const PALETTE = ['#0F766E', '#16A34A', '#2563EB', '#1E3A8A', '#7C3AED', '#DB2777', '#DC2626', '#EA580C', '#D97706', '#0891B2', '#4F46E5', '#78716C'];
+export const PALETTE = ['#3B82F6', '#16A34A', '#0891B2', '#1E3A8A', '#7C3AED', '#DB2777', '#DC2626', '#EA580C', '#D97706', '#0891B2', '#4F46E5', '#78716C'];
 
 // ---------- pickers ----------
 export function pickCategory({ type = 'expense', selected = null, title = 'Category' } = {}) {
@@ -382,7 +383,7 @@ export function openWalletForm(w = null) {
   const due = textInput({ value: w && w.dueDay ? String(w.dueDay) : '', maxlength: 2, inputmode: 'numeric' });
   const aliases = textInput({ value: w ? (w.aliases || []).join(', ') : '', maxlength: 200, placeholder: 'e.g. gc, g-cash' });
   const archived = toggle('Archived (hidden from lists)', w ? w.archived : false);
-  let color = w ? w.color : '#0F766E';
+  let color = w ? w.color : '#3B82F6';
   let iconKey = w ? w.iconKey : 'wallet';
   const err = errorLine();
   const creditBox = h('div', { class: 'form' }, field('Credit limit', limit), h('div', { class: 'form-row' }, field('Statement day', stmt), field('Due day', due)));
@@ -482,7 +483,7 @@ export function openCategoryForm(c = null, { type = 'expense', parentId = null }
   const budget = amountInput(c && c.monthlyBudget);
   const cap = amountInput(c && c.dailyCap);
   const rollover = toggle('Roll over unused budget to next month', c ? c.rollover : false);
-  let color = c ? c.color : '#0F766E';
+  let color = c ? c.color : '#3B82F6';
   let iconKey = c ? c.iconKey : 'box';
   const err = errorLine();
   const doSave = async () => {
@@ -566,7 +567,7 @@ export function openRecurringForm(r = null, preset = {}) {
       if (ds.some((d) => !Number.isInteger(d) || d < 0 || d > 31)) return (err.textContent = 'Days must be numbers (1-31, or 0-6 for weekdays)');
     }
     try {
-      await save('recurring', { ...(r || {}), name: name.value, amount: amt, type, walletId: wallet.value || null, toWalletId: type === 'transfer' ? toWallet.value || null : null, categoryId: cat ? cat.value : null, frequency: freq.value, days: ds, startDate: start.value, endDate: end.value || null, autoPost: auto.input.checked, reminderDaysBefore: base0.reminderDaysBefore || 0, lastPostedDate: r ? r.lastPostedDate : base0.lastPostedDate || null });
+      await save('recurring', { ...(r ? app.S.recurring.find((x) => x.id === r.id) || r : {}), name: name.value, amount: amt, type, walletId: wallet.value || null, toWalletId: type === 'transfer' ? toWallet.value || null : null, categoryId: cat ? cat.value : null, frequency: freq.value, days: ds, startDate: start.value, endDate: end.value || null, autoPost: auto.input.checked, reminderDaysBefore: base0.reminderDaysBefore || 0, lastPostedDate: r ? r.lastPostedDate : base0.lastPostedDate || null });
       s.close();
       toast(isNew ? 'Recurring item added' : 'Recurring item updated');
     } catch (e) {
@@ -576,12 +577,12 @@ export function openRecurringForm(r = null, preset = {}) {
   const s = sheet({
     title: isNew ? 'Add recurring' : 'Edit recurring',
     full: true,
-    content: h('div', { class: 'form' }, seg, field('Name', name), field('Amount', amount), field('Frequency', freq), field('Days', days, 'Monthly: day of month. Semimonthly: two days, e.g. 5, 20. Weekly: 0 = Sunday to 6 = Saturday. Blank uses the start date.'), h('div', { class: 'form-row' }, field('Start', start), field('End (optional)', end)), field(type === 'transfer' ? 'From wallet' : 'Wallet', wallet), toField, catBox, auto, err, r ? button('Delete', guard(async () => {
+    content: h('div', { class: 'form' }, seg, field('Name', name), field('Amount', amount, r && r.type === 'income' ? 'Your usual pay. To change one payday only, use Upcoming paydays below.' : null), field('Frequency', freq), field('Days', days, 'Monthly: day of month. Semimonthly: two days, e.g. 5, 20. Weekly: 0 = Sunday to 6 = Saturday. Blank uses the start date.'), h('div', { class: 'form-row' }, field('Start', start), field('End (optional)', end)), field(type === 'transfer' ? 'From wallet' : 'Wallet', wallet), toField, catBox, auto, err, r ? button('Delete', guard(async () => {
       if (await confirmSheet('Delete ' + r.name + '? Past entries stay.', { danger: true, okLabel: 'Delete' })) {
         await softDelete('recurring', r.id);
         s.close();
       }
-    }), { iconName: 'trash' }) : null),
+    }), { iconName: 'trash' }) : null, r && r.type === 'income' ? h('div', { class: 'form' }, h('h3', { class: 'sub-title', text: 'Upcoming paydays' }), h('p', { class: 'field-hint', text: 'Absent, double pay or a holiday? Adjust a single payday without changing the usual amount.' }), paydayList(r)) : null),
     actions: [button('Save', guard(doSave), { kind: 'primary' })],
   });
   renderCat();

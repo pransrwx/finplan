@@ -117,7 +117,7 @@ function insightsView(box) {
   const c5 = card(sectionTitle('Tips'));
   const list = tips(S, t);
   if (!list.length) c5.appendChild(h('p', { class: 'muted', text: 'No tips right now. You are on track.' }));
-  for (const x of list) c5.appendChild(h('div', { class: 'tip' }, badge(x.kind === 'over' ? 'alert' : x.kind === 'subs' ? 'repeat' : 'sparkle', x.kind === 'over' ? '#DC2626' : '#0F766E', 32), h('p', { text: x.text })));
+  for (const x of list) c5.appendChild(h('div', { class: 'tip' }, badge(x.kind === 'over' ? 'alert' : x.kind === 'subs' ? 'repeat' : 'sparkle', x.kind === 'over' ? '#DC2626' : '#3B82F6', 32), h('p', { text: x.text })));
   if (subs.items.length) c5.appendChild(h('p', { class: 'muted', text: subs.items.map((i) => i.name + ' ' + money(i.monthly)).join(' \u00b7 ') }));
   box.appendChild(c5);
 }

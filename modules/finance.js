@@ -196,7 +196,10 @@ export function salaryRules(S) {
 export function nextPayday(S, today) {
   let best = null;
   for (const r of salaryRules(S)) {
-    const list = occurrences(r, addDays(today, 1), addDays(today, 62));
+    // Skip paydays already recorded (a salary confirmed early must not count as the next payday).
+    const posted = r.lastPostedDate ? addDays(r.lastPostedDate, 1) : null;
+    const from = posted && posted > addDays(today, 1) ? posted : addDays(today, 1);
+    const list = occurrences(r, from, addDays(today, 62));
     if (list[0] && (!best || list[0] < best)) best = list[0];
   }
   if (!best) {

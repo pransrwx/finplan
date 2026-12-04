@@ -259,6 +259,13 @@ function moneySuite() {
   const sts = safeToSpend(S, b, '2026-12-04');
   s.check('safe to spend is non-negative integer', Number.isSafeInteger(sts.perDay) && sts.perDay >= 0);
   s.equal('next payday from salary rule', sts.payday, '2026-12-05');
+  // Salary for Dec 5 confirmed early on Dec 4: the next payday is Dec 20, so the money must last 16 days.
+  const sal = S.recurring[0];
+  const S3 = { ...S, recurring: [{ ...sal, lastPostedDate: '2026-12-05' }] };
+  const sts3 = safeToSpend(S3, b, '2026-12-04');
+  s.equal('early-confirmed salary: next payday moves on', sts3.payday, '2026-12-20');
+  s.equal('early-confirmed salary: spread over 16 days', sts3.days, 16);
+  s.check('early-confirmed salary: per day is not the whole balance', sts3.perDay <= Math.ceil(sts3.spendable / 16));
   const fc = forecast(S, b, '2026-12-04', 60);
   s.equal('forecast has 61 points', fc.points.length, 61);
   const goal = S.goals[1];

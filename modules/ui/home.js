@@ -183,13 +183,22 @@ export function renderHome(view) {
   if (capCards.length) view.appendChild(card(sectionTitle('Daily limits'), ...capCards));
 
   // wallets
-  const wl = card(sectionTitle('Wallets', button('Add', () => openWalletForm(), { kind: 'ghost', cls: 'btn-small' })));
+  const strip = h('div', { class: 'wallet-strip', attrs: { role: 'list' } });
   for (const w of S.wallets.filter((x) => !x.archived)) {
     const b = balances.get(w.id) || 0;
     const ci = w.kind === 'credit' ? creditInfo(w, b) : null;
-    wl.appendChild(listRow({ title: w.name, subtitle: ci ? (ci.available !== null ? money(ci.available) + ' available' : 'Owed') : null, right: moneySpan(ci ? ci.owed : b, ci ? 'neg' : ''), chevron: true, onClick: () => openWalletDetail(w.id) }));
+    const el = h(
+      'button',
+      { class: 'wallet-card', type: 'button', attrs: { role: 'listitem' }, on: { click: () => openWalletDetail(w.id) } },
+      h('span', { class: 'wn' }, icon(w.iconKey, 16), h('span', { text: w.name })),
+      h('span', { class: ['wb', ci ? 'neg' : ''], text: ci ? money(ci.owed) : money(b) }),
+      ci ? h('span', { class: 'label', text: ci.available !== null ? money(ci.available) + ' available' : 'owed' }) : null,
+    );
+    el.style.setProperty('--wc', w.color);
+    strip.appendChild(el);
   }
-  view.appendChild(wl);
+  strip.appendChild(h('button', { class: 'wallet-card', type: 'button', on: { click: () => openWalletForm() } }, h('span', { class: 'wn' }, icon('plus', 16), h('span', { text: 'Add wallet' }))));
+  view.appendChild(h('section', { attrs: { 'aria-label': 'Wallets' } }, sectionTitle('Wallets'), strip));
 
   view.appendChild(comingUp(S, balances, t));
 

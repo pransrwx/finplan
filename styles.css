@@ -211,7 +211,7 @@ body.has-page .quick-entry, body.has-page .tabbar { visibility: hidden; }
 /* ---------- home ---------- */
 .wallet-strip { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -1rem; padding: 0.25rem 1rem 0.5rem; scrollbar-width: none; }
 .wallet-strip::-webkit-scrollbar { display: none; }
-.wallet-card { scroll-snap-align: start; flex: none; width: 9.5rem; min-height: 6rem; border-radius: var(--radius); padding: 0.75rem; background: var(--card); box-shadow: var(--shadow); border: var(--card-border); border-left: 3px solid var(--wc, var(--accent)); text-align: left; display: flex; flex-direction: column; gap: 0.375rem; cursor: pointer; color: inherit; }
+.wallet-card { scroll-snap-align: start; flex: none; width: 9.5rem; min-height: 6rem; border-radius: var(--radius); padding: 0.75rem; background: var(--card); box-shadow: var(--shadow); border: 1px solid var(--border); border-left: 3px solid var(--wc, var(--accent)); text-align: left; display: flex; flex-direction: column; gap: 0.375rem; cursor: pointer; color: inherit; }
 .wallet-card .wn { font-size: 0.8125rem; color: var(--muted); display: flex; align-items: center; gap: 0.375rem; }
 .wallet-card .wb { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 1.0625rem; }
 .rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.75rem; }
